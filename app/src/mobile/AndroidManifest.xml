@@ -37,9 +37,6 @@
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round"
             android:targetActivity="com.anilili.MainActivity">
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -52,9 +49,6 @@
             android:icon="@mipmap/ic_launcher_monochrome"
             android:roundIcon="@mipmap/ic_launcher_round_monochrome"
             android:targetActivity="com.anilili.MainActivity">
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -67,9 +61,6 @@
             android:icon="@mipmap/ic_launcher_purple"
             android:roundIcon="@mipmap/ic_launcher_round_purple"
             android:targetActivity="com.anilili.MainActivity">
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -82,9 +73,6 @@
             android:icon="@mipmap/ic_launcher_neon_green"
             android:roundIcon="@mipmap/ic_launcher_round_neon_green"
             android:targetActivity="com.anilili.MainActivity">
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -97,9 +85,6 @@
             android:icon="@mipmap/ic_launcher_blood_red"
             android:roundIcon="@mipmap/ic_launcher_round_blood_red"
             android:targetActivity="com.anilili.MainActivity">
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -112,9 +97,6 @@
             android:icon="@mipmap/ic_launcher_ocean_blue"
             android:roundIcon="@mipmap/ic_launcher_round_ocean_blue"
             android:targetActivity="com.anilili.MainActivity">
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -127,9 +109,6 @@
             android:icon="@mipmap/ic_launcher_cyan"
             android:roundIcon="@mipmap/ic_launcher_round_cyan"
             android:targetActivity="com.anilili.MainActivity">
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -142,9 +121,6 @@
             android:icon="@mipmap/ic_launcher_sakura_pink"
             android:roundIcon="@mipmap/ic_launcher_round_sakura_pink"
             android:targetActivity="com.anilili.MainActivity">
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -157,9 +133,6 @@
             android:icon="@mipmap/ic_launcher_sunset_orange"
             android:roundIcon="@mipmap/ic_launcher_round_sunset_orange"
             android:targetActivity="com.anilili.MainActivity">
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -172,9 +145,6 @@
             android:icon="@mipmap/ic_launcher_gold"
             android:roundIcon="@mipmap/ic_launcher_round_gold"
             android:targetActivity="com.anilili.MainActivity">
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -187,9 +157,6 @@
             android:icon="@mipmap/ic_launcher_emerald"
             android:roundIcon="@mipmap/ic_launcher_round_emerald"
             android:targetActivity="com.anilili.MainActivity">
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

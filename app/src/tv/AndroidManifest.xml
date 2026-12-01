@@ -19,9 +19,6 @@
              icon colours: a pinned Fire TV tile points at this component, and moving it would drop
              every one of them. The TV icon does not follow the theme. -->
         <activity android:name="com.anilili.MainActivity">
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

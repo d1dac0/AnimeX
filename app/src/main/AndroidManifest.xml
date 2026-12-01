@@ -149,14 +149,6 @@
             android:process=":profile_restart"
             android:theme="@android:style/Theme.NoDisplay" />
 
-        <activity
-            android:name=".diagnostics.ShareDiagnosticsActivity"
-            android:excludeFromRecents="true"
-            android:exported="true"
-            android:noHistory="true"
-            android:process=":diagnostics"
-            android:theme="@style/Theme.MiruroNative" />
-
         <service
             android:name=".playback.PlaybackService"
             android:exported="false"
@@ -207,8 +199,7 @@
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"
-            android:grantUriPermissions="true"
-            android:process=":diagnostics">
+            android:grantUriPermissions="true">
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />

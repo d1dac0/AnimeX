@@ -50,12 +50,12 @@ internal class PairingServer(
             name = "pairing.listening",
             attributes = mapOf("port" to serverSocket.localPort),
         )
-        PairingDiagnostics.log("Listening on port ${serverSocket.localPort}")
+        DiagnosticsLog.event("Listening on port ${serverSocket.localPort}")
         localPairingAddresses().forEach { (iface, address) ->
-            PairingDiagnostics.log("Reachable at $address:${serverSocket.localPort} ($iface)")
+            DiagnosticsLog.event("Reachable at $address:${serverSocket.localPort} ($iface)")
         }
         if (localPairingAddresses().isEmpty()) {
-            PairingDiagnostics.log("WARNING no site-local IPv4 address on any interface")
+            DiagnosticsLog.event("WARNING no site-local IPv4 address on any interface")
         }
         return serverSocket.localPort
     }
@@ -82,7 +82,7 @@ internal class PairingServer(
                     name = "pairing.accepted",
                     attributes = mapOf("attempt" to attempts),
                 )
-                PairingDiagnostics.log(
+                DiagnosticsLog.event(
                     "Connection $attempts/$MAX_ATTEMPTS from ${socket.inetAddress?.hostAddress ?: "?"}",
                 )
                 PairingConversation.responder(
@@ -109,7 +109,7 @@ internal class PairingServer(
                         "message" to (failure.message ?: "none"),
                     ),
                 )
-                PairingDiagnostics.log(
+                DiagnosticsLog.event(
                     "Attempt $attempts failed: ${failure.javaClass.simpleName}: ${failure.message ?: "no detail"}",
                 )
                 if (attempts >= MAX_ATTEMPTS) throw failure
@@ -136,7 +136,7 @@ internal object PairingClient {
         awaitLocalConfirm: suspend () -> Boolean,
         authorize: suspend (malChallenge: String?) -> PairingCredential,
     ): Unit = withContext(Dispatchers.IO) {
-        PairingDiagnostics.log("Connecting to $host:$port")
+        DiagnosticsLog.event("Connecting to $host:$port")
         Socket().use { socket ->
             try {
                 socket.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
@@ -150,11 +150,11 @@ internal object PairingClient {
                     port = port,
                     phoneAddresses = localPairingAddresses().map { it.second },
                 )
-                PairingDiagnostics.log("COULD NOT CONNECT: ${advice.withCode()}")
-                PairingDiagnostics.log(advice.hint)
+                DiagnosticsLog.event("COULD NOT CONNECT: ${advice.withCode()}")
+                DiagnosticsLog.event(advice.hint)
                 throw failure
             }
-            PairingDiagnostics.log("Connected, local port ${socket.localPort}")
+            DiagnosticsLog.event("Connected, local port ${socket.localPort}")
             socket.soTimeout = READ_TIMEOUT_MS
             socket.tcpNoDelay = true
             PairingConversation.initiator(
@@ -170,6 +170,3 @@ internal object PairingClient {
         }
     }
 }
-
-// localPairingAddress()/localPairingAddresses() live in PairingDiagnostics.kt, next to the rest of
-// the network state a viewer may have to read off the screen.

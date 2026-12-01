@@ -255,7 +255,6 @@ internal fun settingsSearchEntries(isTv: Boolean): List<SettingsSearchEntry> = b
         "app", "App",
         listOf(
             "Check for updates on launch" to listOf("update", "version", "upgrade"),
-            "Send diagnostics" to listOf("diagnostics", "logs", "report", "bug"),
         ),
     )
     section(

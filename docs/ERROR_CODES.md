@@ -2,9 +2,7 @@
 
 Generated from `AnililiError` by `ErrorCatalogTest`. Do not edit by hand.
 
-Every failure the app can show carries a code. Quote it in a bug report: it is the only
-thing that survives a minified release build and can be matched against a diagnostics
-bundle, where the same code is the event name.
+Include the error code when reporting a problem. It identifies the failure in release builds.
 
 A code may carry a second half — `PLAY-02/h403`. That is the underlying library's own
 error number, kept because it is more precise than anything this app invents:
@@ -23,7 +21,7 @@ error number, kept because it is more precise than anything this app invents:
 | `NET-01` | No connection. | Try again |
 | `NET-02` | The server took too long to answer. | Try again |
 | `NET-03` | Couldn't reach the server. Check your private DNS or VPN. | Try again |
-| `NET-04` | This device couldn't verify the server's certificate. | Send diagnostics |
+| `NET-04` | This device couldn't verify the server's certificate. | — |
 | `NET-05` | Couldn't load the catalogue. | Try again |
 | `NET-06` | Couldn't load the home page. | Try again |
 | `NET-07` | Couldn't load the schedule. | Try again |
@@ -56,7 +54,7 @@ error number, kept because it is more precise than anything this app invents:
 | `PLAY-02` | Lost the connection to this server. | Try another server |
 | `PLAY-03` | This device couldn't decode the video. | Try another server |
 | `PLAY-04` | This device couldn't decode the audio. | Try another server |
-| `PLAY-05` | Couldn't play this download. | Send diagnostics |
+| `PLAY-05` | Couldn't play this download. | — |
 | `PLAY-06` | The web player didn't load. | Try another server |
 | `PLAY-07` | No other video player is installed to open this with. | Open settings |
 | `PLAY-08` | This copy can't be handed to another player. | — |
@@ -176,4 +174,4 @@ error number, kept because it is more precise than anything this app invents:
 
 | Code | What it means | Next step |
 | --- | --- | --- |
-| `APP-01` | Something went wrong. | Send diagnostics |
+| `APP-01` | Something went wrong. | — |

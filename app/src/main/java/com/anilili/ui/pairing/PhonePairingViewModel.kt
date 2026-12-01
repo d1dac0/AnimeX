@@ -14,17 +14,14 @@ import com.anilili.data.pairing.PAIRING_SERVICE_MAL
 import com.anilili.data.pairing.PairingBrowser
 import com.anilili.data.pairing.PairingClient
 import com.anilili.data.pairing.PairingCredential
-import com.anilili.data.pairing.PairingDiagnostics
 import com.anilili.data.pairing.PairingProtocolException
 import com.anilili.data.pairing.describePairingFailure
 import com.anilili.data.pairing.localPairingAddresses
 import com.anilili.diagnostics.DiagnosticsLog
-import com.anilili.errors.AnililiError
 import com.anilili.errors.AnililiFailure
 import com.anilili.errors.report
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -97,22 +94,6 @@ class PhonePairingViewModel : ViewModel() {
         // Nothing found after a while is the single most reported failure, and an endless spinner
         // says nothing about why. Name the usual causes once, on screen, rather than making people
         // guess or ask.
-        viewModelScope.launch {
-            delay(NOTHING_FOUND_HINT_MS)
-            if (_televisions.value.isEmpty() && browser != null) {
-                // Reported as well as shown: "discovery finds nothing" is the most common pairing
-                // failure there is, and counting it needs one code rather than a prose search.
-                PairingDiagnostics.log(
-                    AnililiError.PAIRING_NONE_FOUND.report(
-                        attributes = mapOf("afterMs" to NOTHING_FOUND_HINT_MS),
-                    ).withCode(),
-                )
-                PairingDiagnostics.log("- Is the television showing its \"Sign in from your phone\" screen right now?")
-                PairingDiagnostics.log("- Are both on the same Wi-Fi? A guest network will not work.")
-                PairingDiagnostics.log("- TV on Ethernet and phone on Wi-Fi often blocks discovery.")
-                PairingDiagnostics.log("- Many routers drop this traffic (\"AP isolation\"). Use the address box below.")
-            }
-        }
     }
 
     fun stopBrowsing() {
@@ -272,6 +253,5 @@ class PhonePairingViewModel : ViewModel() {
     private companion object {
         // Matches the television's gate; see TvPairingViewModel for why three minutes was short.
         const val CONFIRM_TIMEOUT_MS = 2 * 60 * 1000L
-        const val NOTHING_FOUND_HINT_MS = 12_000L
     }
 }

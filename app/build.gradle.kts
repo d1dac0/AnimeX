@@ -142,7 +142,7 @@ android {
     }
     testOptions {
         unitTests {
-            // Production code logs through DiagnosticsLog, which reads SystemClock. Without this,
+            // Production code calls Android APIs, including Logcat in debug builds. Without this,
             // any unit test that walks a logging path dies on "not mocked" instead of asserting.
             isReturnDefaultValues = true
         }

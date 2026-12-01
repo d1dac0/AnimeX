@@ -1,12 +1,12 @@
 package com.anilili.data.auth
 
+import com.anilili.diagnostics.DiagnosticsLog
 import android.content.Context
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.annotation.RequiresApi
-import com.anilili.diagnostics.CrashReporter
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
 import java.security.SecureRandom
@@ -58,7 +58,7 @@ internal class SecureTokenStore(context: Context, private val slotKey: String = 
             // hardware-backing there beats crashing the login. decrypt() picks the key
             // by the "s:" prefix, so both formats coexist in the same slot.
             runCatching { return encryptWith(value, hardwareSecretKey(), softwareKey = false) }
-                .onFailure { CrashReporter.logNonFatal("Keystore unavailable; using software token key", it) }
+                .onFailure { DiagnosticsLog.throwable("Keystore unavailable; using software token key", it) }
         }
         return encryptWith(value, softwareSecretKey(), softwareKey = true)
     }

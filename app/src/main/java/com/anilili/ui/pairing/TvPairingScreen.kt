@@ -125,10 +125,6 @@ fun TvPairingScreen(
                             onCancel()
                         },
                     )
-                    PairingDiagnosticsPanel(
-                        modifier = Modifier.padding(top = 20.dp).fillMaxWidth(0.8f),
-                        compact = true,
-                    )
                 }
 
                 is TvPairingState.Confirm -> {
@@ -172,10 +168,6 @@ fun TvPairingScreen(
                         onPrimary = { vm.start(context) },
                         secondaryLabel = "Cancel",
                         onSecondary = onCancel,
-                    )
-                    PairingDiagnosticsPanel(
-                        modifier = Modifier.padding(top = 20.dp).fillMaxWidth(0.8f),
-                        compact = true,
                     )
                 }
             }

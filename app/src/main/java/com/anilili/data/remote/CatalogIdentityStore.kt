@@ -29,14 +29,6 @@ import java.util.Collections
  *     an in-memory map bounded to 250 entries and thrown away on every process death, so a viewer
  *     paid the same 12s search again the next morning.
  *
- * There was a third: a slug snapshot shipped in the APK, to answer the *first* lookup on a device
- * that has never seen the title. It shipped empty for its whole life and always would have.
- * `scripts/catalog_seed.py` builds the snapshot from a device's `events-main.jsonl`, and
- * [com.anilili.diagnostics.DiagnosticRedactor] replaces any attribute named `slug` — at write time,
- * so the on-device file never held one either. A viewer's slugs staying on their device is the
- * point of that boundary, so the tier was removed rather than the redaction weakened. Availability
- * is a different matter and still ships: it is a pair of episode counts, which names nothing.
- *
  * A miss at both tiers falls through to the live search exactly as before, and anything learned
  * that way is written back to (1) and (2). Nothing here can make a lookup fail that would
  * otherwise have worked: a stale slug is tried, rejected by the provider, and the caller searches.

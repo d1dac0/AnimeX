@@ -101,7 +101,6 @@ import com.anilili.data.settings.CaptionEdgeStyle
 import com.anilili.data.settings.CaptionPosition
 import com.anilili.data.settings.CaptionStyle
 import com.anilili.data.settings.SettingsStore
-import com.anilili.diagnostics.CrashReporter
 import com.anilili.diagnostics.DiagnosticsLog
 import com.anilili.diagnostics.WebViewProcessController
 import com.anilili.errors.AnililiError
@@ -1595,7 +1594,6 @@ fun EmbedWebView(
             factory = { ctx ->
                 try {
                     DiagnosticsLog.event("EmbedWebView factory create WebView")
-                    DiagnosticsLog.webViewPackage("EmbedWebView factory")
                     object : WebView(ctx) {
                         override fun dispatchKeyEvent(event: KeyEvent): Boolean {
                             // Only claim the remote while the player is the active surface. In the
@@ -1805,7 +1803,7 @@ fun EmbedWebView(
                         DiagnosticsLog.event("EmbedWebView factory complete userAgent=${settings.userAgentString.take(100)}")
                     }
                 } catch (e: Throwable) {
-                    CrashReporter.logNonFatal("System WebView unavailable; embed player disabled", e)
+                    DiagnosticsLog.throwable("System WebView unavailable; embed player disabled", e)
                     View(ctx).apply { setBackgroundColor(android.graphics.Color.BLACK) }
                 }
             },

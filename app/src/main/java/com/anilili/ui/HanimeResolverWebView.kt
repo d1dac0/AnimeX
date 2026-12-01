@@ -12,7 +12,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.anilili.data.remote.HanimeBridge
-import com.anilili.diagnostics.CrashReporter
 import com.anilili.diagnostics.DiagnosticsLog
 import com.anilili.diagnostics.WebViewProcessController
 
@@ -64,7 +63,7 @@ private fun ResolverWebView() {
                     DiagnosticsLog.event("HanimeResolverWebView factory create WebView complete")
                 }
             } catch (e: Throwable) {
-                CrashReporter.logNonFatal("System WebView unavailable; hanime resolver disabled", e)
+                DiagnosticsLog.throwable("System WebView unavailable; hanime resolver disabled", e)
                 View(ctx)
             }
         },

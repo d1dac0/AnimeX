@@ -55,7 +55,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.anilili.data.remote.looksLikePipeChallengeTitle
-import com.anilili.diagnostics.CrashReporter
 import com.anilili.diagnostics.DiagnosticsLog
 import com.anilili.diagnostics.WebViewProcessController
 import com.anilili.ui.adaptive.LocalAppDeviceProfile
@@ -571,7 +570,6 @@ fun LoginWebView(
                                     "attempt" to (factoryAttempt + 1),
                                 ),
                             )
-                            DiagnosticsLog.webViewPackage("LoginWebView factory")
                             var tokenHandled = false
                             WebView(ctx).apply {
                             webView = this
@@ -839,7 +837,7 @@ fun LoginWebView(
                                     "message" to (e.message ?: "none"),
                                 ),
                             )
-                            CrashReporter.logNonFatal("System WebView unavailable; login disabled", e)
+                            DiagnosticsLog.throwable("System WebView unavailable; login disabled", e)
                             android.view.View(ctx)
                         }
                     },

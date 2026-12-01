@@ -16,7 +16,6 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.anilili.data.AppGraph
 import com.anilili.data.device.isTelevision
-import com.anilili.diagnostics.CrashReporter
 import java.io.IOException
 import java.util.Locale
 import com.anilili.data.model.WatchedFilter
@@ -1294,16 +1293,16 @@ object SettingsStore {
             // profile's copy of these for a frame.
             com.anilili.data.profiles.Profiles.outgoingSettingsFile?.let { outgoing ->
                 runCatching { carryDeviceSettings(outgoing) }
-                    .onFailure { CrashReporter.logNonFatal("Device settings carry-over failed", it) }
+                    .onFailure { DiagnosticsLog.throwable("Device settings carry-over failed", it) }
             }
             runCatching { migrateLegacyPreferences(app) }
-                .onFailure { CrashReporter.logNonFatal("Settings migration failed", it) }
+                .onFailure { DiagnosticsLog.throwable("Settings migration failed", it) }
             runCatching { seedHoldToSpeedFromLegacyGestures() }
-                .onFailure { CrashReporter.logNonFatal("Hold-to-speed seed failed", it) }
+                .onFailure { DiagnosticsLog.throwable("Hold-to-speed seed failed", it) }
             store.data
                 .catch { error ->
                     // A settings read must never take the process down; fall back to defaults.
-                    if (error !is IOException) CrashReporter.logNonFatal("Settings read failed", error)
+                    if (error !is IOException) DiagnosticsLog.throwable("Settings read failed", error)
                     emit(emptyPreferences())
                 }
                 .collect(::applyPreferences)

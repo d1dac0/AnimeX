@@ -314,27 +314,10 @@ The JVM secp256k1 artifact means almost all of this is testable without a device
 On-device, the two emulators (`anilili_phone`, `anilili_tv`) are on the same host network and
 should discover each other; real-hardware testing needs a router that does not isolate clients.
 
-## Diagnosing a failure in the field
+## Pairing failures
 
-Pairing breaks on networks nobody here can reproduce, in front of someone holding a remote with no
-adb and no logcat. So the whole trace is printed on both screens under **Connection details**,
-where it can be photographed:
-
-- every address this device has, **with its interface** — a TV on Ethernet and a phone on Wi-Fi is
-  a common and otherwise invisible cause, and printing only the first address is how you tell
-  someone to type one their phone cannot route to
-- whether the mDNS registration or browse actually succeeded, by name, and the **renamed** service
-  name when a second TV in the house forces a collision rename
-- a television that was **seen but failed to resolve** — previously the list just stayed empty
-- the classified socket failure, because "refused", "timed out" and "no route" have three
-  different fixes and look identical to a viewer
-
-`describePairingFailure` turns each into a sentence and a suggestion; it is pure and unit-tested,
-so the branches are pinned rather than discovered by a user. Failure lines are coloured, so the one
-line that matters is the one that stands out.
-
-If nothing is found after twelve seconds the phone prints the four usual causes rather than
-spinning silently.
+The pairing screens show errors to the viewer. The phone offers manual address entry when a TV
+cannot be discovered. Debug builds log discovery and connection events through Android Logcat.
 
 ## Open questions
 

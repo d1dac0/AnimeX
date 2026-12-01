@@ -16,7 +16,6 @@ import com.anilili.data.remote.MiruroEmbedResolver
 import com.anilili.data.remote.PipeClient
 import com.anilili.data.remote.OpenSubtitlesClient
 import com.anilili.data.remote.TmdbClient
-import com.anilili.diagnostics.DiagnosticsHttpEventListener
 import com.anilili.data.device.isTelevision
 import com.anilili.data.remote.LegacyTrustAnchors.withLegacyTrustAnchors
 import kotlinx.serialization.json.Json
@@ -109,7 +108,6 @@ object AppGraph {
             .withLegacyTrustAnchors()
             .dns(AppDns)
             .addInterceptor(AppDns.InterceptionRetry)
-            .eventListenerFactory(DiagnosticsHttpEventListener.Factory)
             .cache(Cache(File(context.applicationContext.cacheDir, "http"), 50L * 1024 * 1024))
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)

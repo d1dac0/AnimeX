@@ -153,11 +153,7 @@ import com.anilili.data.settings.MAX_TV_OVERSCAN_PERCENT
 import com.anilili.data.settings.WATCHED_THRESHOLD_MAX_PERCENT
 import com.anilili.data.settings.WATCHED_THRESHOLD_MIN_PERCENT
 import com.anilili.data.update.UpdateManager
-import com.anilili.diagnostics.DiagnosticShareResult
-import com.anilili.diagnostics.DiagnosticSubmissionDialog
-import com.anilili.diagnostics.DiagnosticTrigger
 import com.anilili.diagnostics.DiagnosticsLog
-import com.anilili.diagnostics.DiagnosticsShareManager
 import com.anilili.errors.AnililiError
 import com.anilili.errors.asFailure
 import com.anilili.errors.raise
@@ -434,10 +430,6 @@ fun SettingsScreen(
     var loginService by perScreen.loginService
     var tvPairingVisible by perScreen.tvPairingVisible
     var tvSignInVisible by perScreen.tvSignInVisible
-    var diagnosticsMessage by perScreen.diagnosticsMessage
-    var diagnosticsBusy by perScreen.diagnosticsBusy
-    var diagnosticsDialogVisible by perScreen.diagnosticsDialogVisible
-    var diagnosticsError by perScreen.diagnosticsError
     var captionAppearanceVisible by perScreen.captionAppearanceVisible
     var openSubtitlesAccountVisible by perScreen.openSubtitlesAccountVisible
     var openSubtitlesAccountBusy by perScreen.openSubtitlesAccountBusy
@@ -533,7 +525,7 @@ fun SettingsScreen(
             // Every form factor: the theme is for everyone. Interface size and Spoken feedback inside
             // it stay television-only — a phone reaches both through the system's own settings.
             add(SettingsSectionTile("appearance", "Appearance", Icons.Outlined.Palette, "Theme, colours, layout, and how cards look"))
-            add(SettingsSectionTile("data", "Data", Icons.Outlined.Storage, "Caches, network, and diagnostics"))
+            add(SettingsSectionTile("data", "Data", Icons.Outlined.Storage, "Caches and network"))
             add(
                 SettingsSectionTile(
                     id = "app",
@@ -697,45 +689,6 @@ fun SettingsScreen(
                 openSubtitlesAccountMessage = "OpenSubtitles disconnected"
                 openSubtitlesAccountError = null
                 openSubtitlesAccountVisible = false
-            },
-        )
-    }
-    }
-    CompiledSeparately {
-    if (diagnosticsDialogVisible) {
-        DiagnosticSubmissionDialog(
-            title = "Send diagnostics",
-            introduction = "Describe the problem so the report has useful context. The app creates a " +
-                "redacted diagnostic ZIP, then you choose where to send it with Android's share sheet.",
-            descriptionRequired = true,
-            sending = diagnosticsBusy,
-            errorMessage = diagnosticsError,
-            onDismiss = {
-                diagnosticsDialogVisible = false
-                diagnosticsError = null
-            },
-            onSend = { submission ->
-                diagnosticsBusy = true
-                diagnosticsError = null
-                diagnosticsMessage = "Preparing the full diagnostic report…"
-                scope.launch {
-                    try {
-                        val result = DiagnosticsShareManager.share(
-                            context,
-                            DiagnosticTrigger.MANUAL,
-                            submission,
-                        )
-                        if (result is DiagnosticShareResult.Failed) {
-                            diagnosticsError = result.userMessage()
-                            diagnosticsMessage = null
-                        } else {
-                            diagnosticsMessage = result.userMessage()
-                            diagnosticsDialogVisible = false
-                        }
-                    } finally {
-                        diagnosticsBusy = false
-                    }
-                }
             },
         )
     }
@@ -3230,21 +3183,6 @@ fun SettingsScreen(
                         onClick = { UpdateManager.check(context, manual = true) },
                     )
                 }
-                item(key = "Send diagnostics") {
-                    MidnightSettingRow(
-                        title = "Send diagnostics",
-                        description = "Creates a redacted debugging ZIP and lets you send it",
-                        enabled = !diagnosticsBusy,
-                        busy = diagnosticsBusy,
-                        onClick = {
-                            diagnosticsError = null
-                            diagnosticsDialogVisible = true
-                        },
-                    )
-                }
-                diagnosticsMessage?.let { message ->
-                    item { MidnightInlineNotice(message) }
-                }
             }
 
             settingsSection("about", openSectionId) {
@@ -4169,10 +4107,6 @@ private class SettingsScreenState {
     val loginService = mutableStateOf<AccountService?>(null)
     val tvPairingVisible = mutableStateOf(false)
     val tvSignInVisible = mutableStateOf(false)
-    val diagnosticsMessage = mutableStateOf<String?>(null)
-    val diagnosticsBusy = mutableStateOf(false)
-    val diagnosticsDialogVisible = mutableStateOf(false)
-    val diagnosticsError = mutableStateOf<String?>(null)
     val captionAppearanceVisible = mutableStateOf(false)
     val openSubtitlesAccountVisible = mutableStateOf(false)
     val openSubtitlesAccountBusy = mutableStateOf(false)

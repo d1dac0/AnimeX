@@ -170,7 +170,6 @@ fun PhonePairingScreen(
                         OutlinedButton(
                             colors = extraFocus5.buttonColors(ButtonDefaults.outlinedButtonColors()),onClick = onCancel, modifier = Modifier.focusFill(extraFocus5, RoundedCornerShape(24.dp)),) { Text("Close") }
                     }
-                    PairingDiagnosticsPanel(modifier = Modifier.padding(top = 20.dp))
                 }
 
                 is PhonePairingState.Authorizing -> Unit
@@ -278,7 +277,6 @@ private fun BrowsingContent(
             Text("Connect")
         }
     }
-    PairingDiagnosticsPanel(modifier = Modifier.padding(top = 16.dp))
 }
 
 @Composable

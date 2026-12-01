@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.anilili.data.remote.FlixcloudBridge
-import com.anilili.diagnostics.CrashReporter
 import com.anilili.diagnostics.DiagnosticsLog
 import com.anilili.diagnostics.WebViewProcessController
 
@@ -23,7 +22,6 @@ fun FlixcloudResolverWebView() {
         factory = { ctx ->
             try {
                 DiagnosticsLog.event("FlixcloudResolverWebView factory create WebView start")
-                DiagnosticsLog.webViewPackage("FlixcloudResolverWebView factory")
                 WebView(ctx).also {
                     // Timers are paused process-wide, never per view; a pause left behind by the
                     // embed player would stall this resolver until it timed out.
@@ -39,7 +37,7 @@ fun FlixcloudResolverWebView() {
                     DiagnosticsLog.event("FlixcloudResolverWebView factory create WebView complete")
                 }
             } catch (e: Throwable) {
-                CrashReporter.logNonFatal("System WebView unavailable; flixcloud native resolver disabled", e)
+                DiagnosticsLog.throwable("System WebView unavailable; flixcloud native resolver disabled", e)
                 View(ctx)
             }
         },

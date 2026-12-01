@@ -53,13 +53,13 @@ internal class PairingAdvertiser(context: Context) {
             setAttribute(PAIRING_TXT_SESSION, sessionId)
             setAttribute(PAIRING_TXT_SERVICES, services.joinToString(","))
         }
-        PairingDiagnostics.log("mDNS registering \"$requestedName\" $PAIRING_SERVICE_TYPE port $port")
+        DiagnosticsLog.event("mDNS registering \"$requestedName\" $PAIRING_SERVICE_TYPE port $port")
         val registration = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(info: NsdServiceInfo) {
                 // The name can come back changed: mDNS renames on collision, so a second TV in the
                 // house appears as "... (1)" and the phone will show that, not what we asked for.
                 val actual = info.serviceName.orEmpty()
-                PairingDiagnostics.log(
+                DiagnosticsLog.event(
                     if (actual == requestedName) {
                         "mDNS registered OK as \"$actual\""
                     } else {
@@ -74,7 +74,7 @@ internal class PairingAdvertiser(context: Context) {
             }
 
             override fun onRegistrationFailed(info: NsdServiceInfo, errorCode: Int) {
-                PairingDiagnostics.log("mDNS REGISTRATION FAILED ${nsdErrorName(errorCode)}")
+                DiagnosticsLog.event("mDNS REGISTRATION FAILED ${nsdErrorName(errorCode)}")
                 DiagnosticsLog.event(
                     category = "pairing",
                     name = "pairing.advertise_failed",
@@ -83,18 +83,18 @@ internal class PairingAdvertiser(context: Context) {
             }
 
             override fun onServiceUnregistered(info: NsdServiceInfo) {
-                PairingDiagnostics.log("mDNS unregistered")
+                DiagnosticsLog.event("mDNS unregistered")
             }
 
             override fun onUnregistrationFailed(info: NsdServiceInfo, errorCode: Int) {
-                PairingDiagnostics.log("mDNS unregister failed ${nsdErrorName(errorCode)}")
+                DiagnosticsLog.event("mDNS unregister failed ${nsdErrorName(errorCode)}")
             }
         }
         listener = registration
         runCatching { nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, registration) }
             .onFailure {
                 listener = null
-                PairingDiagnostics.log("mDNS registerService threw: ${it.javaClass.simpleName}")
+                DiagnosticsLog.event("mDNS registerService threw: ${it.javaClass.simpleName}")
                 DiagnosticsLog.throwable("Pairing advertisement could not start", it)
             }
     }
@@ -134,10 +134,10 @@ internal class PairingBrowser(
         if (discoveryListener != null) return
 
         localPairingAddresses().forEach { (iface, address) ->
-            PairingDiagnostics.log("This phone is $address ($iface)")
+            DiagnosticsLog.event("This phone is $address ($iface)")
         }
         if (localPairingAddresses().isEmpty()) {
-            PairingDiagnostics.log("WARNING this phone has no site-local IPv4 — is Wi-Fi on?")
+            DiagnosticsLog.event("WARNING this phone has no site-local IPv4 — is Wi-Fi on?")
         }
 
         multicastLock = runCatching {
@@ -146,7 +146,7 @@ internal class PairingBrowser(
                 acquire()
             }
         }.getOrNull()
-        PairingDiagnostics.log(
+        DiagnosticsLog.event(
             if (multicastLock?.isHeld == true) {
                 "Multicast lock held"
             } else {
@@ -156,12 +156,12 @@ internal class PairingBrowser(
 
         val listener = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(serviceType: String) {
-                PairingDiagnostics.log("mDNS browsing $serviceType")
+                DiagnosticsLog.event("mDNS browsing $serviceType")
             }
 
             override fun onServiceFound(info: NsdServiceInfo) {
                 val name = info.serviceName.orEmpty()
-                PairingDiagnostics.log("mDNS found \"$name\" — resolving")
+                DiagnosticsLog.event("mDNS found \"$name\" — resolving")
                 scope.launch {
                     val resolved = resolveLock.withLock { resolve(info, name) }
                     if (resolved == null) return@launch
@@ -169,10 +169,10 @@ internal class PairingBrowser(
                     if (host.isNullOrBlank()) {
                         // Resolving without an address happens on some stacks and would otherwise
                         // drop the TV from the list with no explanation at all.
-                        PairingDiagnostics.log("\"$name\" resolved but carried no address")
+                        DiagnosticsLog.event("\"$name\" resolved but carried no address")
                         return@launch
                     }
-                    PairingDiagnostics.log("\"$name\" resolved to $host:${resolved.port}")
+                    DiagnosticsLog.event("\"$name\" resolved to $host:${resolved.port}")
                     val entry = DiscoveredTv(
                         name = name.ifBlank { host },
                         host = host,
@@ -184,16 +184,16 @@ internal class PairingBrowser(
             }
 
             override fun onServiceLost(info: NsdServiceInfo) {
-                PairingDiagnostics.log("mDNS lost \"${info.serviceName.orEmpty()}\"")
+                DiagnosticsLog.event("mDNS lost \"${info.serviceName.orEmpty()}\"")
                 _found.value = _found.value.filterNot { it.name == info.serviceName }
             }
 
             override fun onDiscoveryStopped(serviceType: String) {
-                PairingDiagnostics.log("mDNS browsing stopped")
+                DiagnosticsLog.event("mDNS browsing stopped")
             }
 
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-                PairingDiagnostics.log("mDNS BROWSE FAILED ${nsdErrorName(errorCode)}")
+                DiagnosticsLog.event("mDNS BROWSE FAILED ${nsdErrorName(errorCode)}")
                 DiagnosticsLog.event(
                     category = "pairing",
                     name = "pairing.discovery_failed",
@@ -203,14 +203,14 @@ internal class PairingBrowser(
             }
 
             override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
-                PairingDiagnostics.log("mDNS stop failed ${nsdErrorName(errorCode)}")
+                DiagnosticsLog.event("mDNS stop failed ${nsdErrorName(errorCode)}")
             }
         }
         discoveryListener = listener
         runCatching { nsd.discoverServices(PAIRING_SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener) }
             .onFailure {
                 discoveryListener = null
-                PairingDiagnostics.log("mDNS discoverServices threw: ${it.javaClass.simpleName}")
+                DiagnosticsLog.event("mDNS discoverServices threw: ${it.javaClass.simpleName}")
                 DiagnosticsLog.throwable("Pairing discovery could not start", it)
             }
     }
@@ -232,7 +232,7 @@ internal class PairingBrowser(
                 override fun onResolveFailed(failed: NsdServiceInfo, errorCode: Int) {
                     // The most common real-world failure, and previously invisible: the TV was
                     // seen but never reachable, so the list simply stayed empty.
-                    PairingDiagnostics.log("RESOLVE FAILED for \"$name\": ${nsdErrorName(errorCode)}")
+                    DiagnosticsLog.event("RESOLVE FAILED for \"$name\": ${nsdErrorName(errorCode)}")
                     if (continuation.isActive) continuation.resume(null)
                 }
 
@@ -244,7 +244,7 @@ internal class PairingBrowser(
             // per call is required: NsdManager rejects one that is already in use.
             runCatching { nsd.resolveService(info, listener) }
                 .onFailure {
-                    PairingDiagnostics.log("resolveService threw for \"$name\": ${it.javaClass.simpleName}")
+                    DiagnosticsLog.event("resolveService threw for \"$name\": ${it.javaClass.simpleName}")
                     if (continuation.isActive) continuation.resume(null)
                 }
         }
