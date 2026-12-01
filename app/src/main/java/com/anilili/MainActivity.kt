@@ -138,7 +138,6 @@ import com.anilili.data.AppGraph
 import com.anilili.data.ProviderBenchmark
 import com.anilili.data.announce.AnnouncementManager
 import com.anilili.data.auth.AuthManager
-import com.anilili.data.auth.MalAuthManager
 import com.anilili.data.device.isLeanbackLaunch
 import com.anilili.data.library.AUTO_PROVIDER
 import com.anilili.data.library.LibraryStore
@@ -397,6 +396,7 @@ class MainActivity : FragmentActivity() {
                             AllAnimeCaptchaHost()
                             CloudflareChallengeHost()
                             AnnouncementHost()
+                            com.anilili.ui.settings.AccountSyncChoiceHost()
                             // Over the app, under the intro: keeps Home out of sight between the
                             // intro leaving and "Who's watching?" drawing its own window.
                             com.anilili.ui.profiles.LaunchPickerCover()
@@ -618,15 +618,11 @@ class MainActivity : FragmentActivity() {
         if (!AuthManager.isRedirect(url)) return
         DiagnosticsLog.event("Auth redirect received")
         AuthManager.extractToken(url)?.let { token ->
-            AuthManager.setToken(token)
-            // Same switch as ProfileViewModel.onLoggedIn: one active service, and the outgoing
-            // account's snapshot dropped before the incoming one's first refresh can inherit it.
-            MalAuthManager.logout()
-            LibraryStore.clearRemoteLibrary()
-            LibraryStore.syncSavedToRemote()
-            LibraryStore.refreshRemoteLibrary(force = true)
-            pendingRoute = Routes.MORE
-            DiagnosticsLog.event("Auth redirect accepted")
+            lifecycleScope.launch {
+                com.anilili.data.auth.AccountAdoption.adoptAniList(token)
+                LibraryStore.refreshRemoteLibrary(force = true)
+                pendingRoute = Routes.MORE
+            }
         }
     }
 
@@ -958,11 +954,7 @@ private fun MiruroRoot(
 
     LaunchedEffect(Unit) {
         SettingsStore.awaitLoaded()
-        // The setting silences the pop-up, not the check: Settings' App badge still needs to know.
-        val prompt = SettingsStore.updateCheckOnLaunch.value
-        DiagnosticsLog.event("UpdateManager.autoCheckIfDue start prompt=$prompt")
-        UpdateManager.autoCheckIfDue(context, prompt = prompt)
-        DiagnosticsLog.event("UpdateManager.autoCheckIfDue complete")
+        UpdateManager.autoCheckIfDue(context, enabled = SettingsStore.updateCheckOnLaunch.value)
     }
 
     // Held here rather than by Home, so the deck — and the titles it has already dealt — outlives

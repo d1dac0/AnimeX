@@ -1167,8 +1167,10 @@ private fun AccountStep(profile: LocalProfile, onDone: () -> Unit) {
                 extractResult = AuthManager::extractToken,
                 onResult = { value ->
                     flow = null
-                    AccountAdoption.adoptAniList(value)
-                    confirmSignedIn(context, "AniList")
+                    scope.launch {
+                        AccountAdoption.adoptAniList(value)
+                        confirmSignedIn(context, "AniList")
+                    }
                 },
                 onCancel = { flow = null },
             )

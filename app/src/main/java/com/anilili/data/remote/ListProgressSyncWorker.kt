@@ -10,6 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.anilili.data.settings.SettingsStore
 import com.anilili.data.AppGraph
 import com.anilili.data.auth.AccountService
 import com.anilili.data.library.LibraryStore
@@ -44,6 +45,8 @@ class ListProgressSyncWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        SettingsStore.awaitLoaded()
+        if (!SettingsStore.canSyncEpisodeProgress) return Result.success()
         val anilistId = inputData.getInt(KEY_ANILIST_ID, 0)
         val progress = inputData.getInt(KEY_PROGRESS, 0)
         val storedTotal = inputData.getInt(KEY_TOTAL_EPISODES, UNKNOWN_TOTAL)

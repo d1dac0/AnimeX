@@ -7,6 +7,7 @@ import java.security.SecureRandom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.anilili.data.settings.SettingsStore
 import com.anilili.data.reminder.AniListNotificationPushManager
 import com.anilili.data.reminder.AiringPollScheduler
 import com.anilili.data.reminder.ReleaseSyncScheduler
@@ -71,9 +72,10 @@ object AuthManager {
             .toString()
     }
 
-    fun setToken(token: String) {
+    suspend fun setToken(token: String) {
         val normalized = token.trim()
         require(normalized.isNotEmpty()) { "AniList returned an empty token" }
+        SettingsStore.requestAccountSyncChoice()
         tokenStore.save(normalized)
         _token.value = normalized
         pendingOAuthState = null

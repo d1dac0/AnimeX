@@ -1111,13 +1111,16 @@ class MiruroRepository(
     }
 
     suspend fun discover(filters: DiscoverFilters, page: Int = 1, force: Boolean = false): MediaPage {
-        // Read at request time, like the dub index below: a title finished a minute ago is already
-        // watched. Its hash joins the cache key so a changed library is never answered from a page
-        // cached before it changed.
-        val watchedIds = WatchedTitles.excludedIds(filters.hideWatched)
-        val watchedKey = if (watchedIds.isEmpty()) "" else "${filters.hideWatched.storedValue}${watchedIds.hashCode()}"
+        if (filters.hideWatched == WatchedFilter.OFF) return discoverSourcePage(filters, page, force)
+        val publicFilters = filters.copy(hideWatched = WatchedFilter.OFF)
+        return fillWatchedPage(page, WatchedTitles.browseFilter(filters.hideWatched)) {
+            discoverSourcePage(publicFilters, it, force)
+        }
+    }
+
+    private suspend fun discoverSourcePage(filters: DiscoverFilters, page: Int, force: Boolean): MediaPage {
         val remote = try {
-            mediaPage("discover:${discoverCacheKey(filters, hideAdult)}:$watchedKey:$page", COLLECTION_TTL, force) {
+            mediaPage("discover:${discoverCacheKey(filters, hideAdult)}:$page", COLLECTION_TTL, force) {
                 // Read at request time rather than held: the CDN top-up lands mid-session, and a
                 // filter that kept the startup copy would go on hiding titles the badges show.
                 aniList.discover(
@@ -1125,7 +1128,6 @@ class MiruroRepository(
                     page,
                     hideAdult = hideAdult,
                     dubbedIds = if (filters.dubbedOnly) DubIndex.ids else emptySet(),
-                    excludedIds = watchedIds,
                 )
             }
         } catch (e: Exception) {
@@ -1138,21 +1140,10 @@ class MiruroRepository(
             offline
         }
         val padded = remote.copy(items = withLocalTitleMatches(filters, remote.items, page))
-        // A plain title search is the one question the device-side hanime catalogue can answer.
-        // Once a year, format or studio is also set, the viewer asked AniList something it has no
-        // fields for, and appending unfiltered hits would answer a different question. Hiding
-        // watched titles is not such a question — it is answered here, below, for every source.
-        val answered = if (filters.copy(hideWatched = WatchedFilter.OFF).activeCount > 0) {
-            padded
-        } else {
-            padded.copy(
-                items = withOnePaceResult(filters.query, withHanimeResults(filters.query, padded.items, page), page),
-            )
-        }
-        // AniList already left the account's titles out; this catches what it could not know — the
-        // bundled and device-side results, and titles played through on this device.
-        if (filters.hideWatched == WatchedFilter.OFF) return answered
-        return answered.copy(items = answered.items.filterNot { WatchedTitles.hides(it, filters.hideWatched) })
+        if (filters.activeCount > 0) return padded
+        return padded.copy(
+            items = withOnePaceResult(filters.query, withHanimeResults(filters.query, padded.items, page), page),
+        )
     }
 
     /**

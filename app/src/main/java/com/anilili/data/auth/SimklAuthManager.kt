@@ -3,6 +3,7 @@ package com.anilili.data.auth
 import android.content.Context
 import android.net.Uri
 import android.util.Base64
+import com.anilili.data.settings.SettingsStore
 import com.anilili.BuildConfig
 import com.anilili.diagnostics.DiagnosticsLog
 import com.anilili.errors.AnililiError
@@ -383,7 +384,10 @@ object SimklAuthManager {
     }
 
     /** A new grant simply replaces any earlier one: nothing local depends on which account it is. */
-    private fun adopt(fresh: SimklTokens) = store(fresh)
+    private suspend fun adopt(fresh: SimklTokens) {
+        SettingsStore.requestAccountSyncChoice()
+        store(fresh)
+    }
 
     private fun store(fresh: SimklTokens) {
         tokenStore.save(json.encodeToString(SimklTokens.serializer(), fresh))

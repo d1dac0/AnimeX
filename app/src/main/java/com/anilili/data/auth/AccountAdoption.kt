@@ -11,7 +11,7 @@ import com.anilili.data.library.LibraryStore
  * two paths.
  */
 internal object AccountAdoption {
-    fun adoptAniList(token: String) {
+    suspend fun adoptAniList(token: String) {
         AuthManager.setToken(token)
         // AccountService promises one active service. Only clear the previous service after the
         // replacement login has succeeded, so a cancelled login never disconnects the user.

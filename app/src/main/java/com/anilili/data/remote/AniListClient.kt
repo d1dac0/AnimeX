@@ -275,7 +275,7 @@ class AniListClient(
     }
 
     /**
-     * Server-side catalog search used by Browse: every selected filter is applied by AniList.
+     * Server-side catalog search used by Browse, with watched filtering applied on the device.
      *
      * [dubbedIds] is the device's dub index, supplied by the caller when
      * [DiscoverFilters.dubbedOnly] is set. AniList has no audio-language field, so the filter is
@@ -289,7 +289,6 @@ class AniListClient(
         hideAdult: Boolean = false,
         dubbedIds: Set<Int> = emptySet(),
         /** Titles to leave out — [DiscoverFilters.hideWatched]'s answer, sent as `id_not_in`. */
-        excludedIds: Set<Int> = emptySet(),
     ): MediaPage {
         val gql = """
             query (
@@ -301,7 +300,6 @@ class AniListClient(
               ${'$'}excludedGenres: [String],
               ${'$'}excludedTags: [String],
               ${'$'}mediaIds: [Int],
-              ${'$'}excludedIds: [Int],
               ${'$'}year: Int,
               ${'$'}season: MediaSeason,
               ${'$'}startedAfter: FuzzyDateInt,
@@ -326,7 +324,6 @@ class AniListClient(
                   genre_not_in: ${'$'}excludedGenres,
                   tag_not_in: ${'$'}excludedTags,
                   id_in: ${'$'}mediaIds,
-                  id_not_in: ${'$'}excludedIds,
                   seasonYear: ${'$'}year,
                   season: ${'$'}season,
                   startDate_greater: ${'$'}startedAfter,
@@ -354,7 +351,7 @@ class AniListClient(
         if (mediaIds != null && mediaIds.isEmpty()) {
             return MediaPage(items = emptyList(), hasNextPage = false, page = page)
         }
-        val vars = discoverVariables(filters, page, perPage, hideAdult, mediaIds, excludedIds)
+        val vars = discoverVariables(filters, page, perPage, hideAdult, mediaIds)
         return queryPage(gql, vars, page)
     }
 
@@ -1691,7 +1688,6 @@ internal fun discoverVariables(
     perPage: Int,
     hideAdult: Boolean,
     mediaIds: List<Int>? = null,
-    excludedIds: Collection<Int> = emptyList(),
 ): JsonObject = buildJsonObject {
     filters.query.trim().takeIf { it.isNotEmpty() }?.let { put("search", it) }
     put("page", page)
@@ -1708,8 +1704,6 @@ internal fun discoverVariables(
     mediaIds?.takeIf { it.isNotEmpty() }?.let { ids ->
         put("mediaIds", buildJsonArray { ids.forEach(::add) })
     }
-    // Sorted so the same set always serialises the same way, whatever order the library held it in.
-    if (excludedIds.isNotEmpty()) put("excludedIds", buildJsonArray { excludedIds.sorted().forEach(::add) })
     filters.year?.let { put("year", it) }
     filters.season?.let { put("season", it) }
     // A FuzzyDateInt is yyyymmdd, and startDate_greater/_lesser are exclusive like every other

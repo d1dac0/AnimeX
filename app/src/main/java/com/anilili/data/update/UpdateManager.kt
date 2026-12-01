@@ -142,14 +142,12 @@ object UpdateManager {
         versionLabel(currentVersion, currentBuild.takeIf { update?.version == currentVersion })
 
     /**
-     * Throttled startup check; only surfaces a prompt when an update exists and [prompt] allows it.
+     * Throttled startup check controlled by the launch setting.
      *
-     * It runs even with "Check for updates on launch" off — that setting is passed as [prompt] and
-     * only decides the pop-up. The check itself still has to happen, or [pendingUpdate] never learns
-     * of the update and Settings' badge stays dark for exactly the viewer who asked not to be
-     * interrupted.
+     * Manual checks use [check] directly.
      */
-    fun autoCheckIfDue(context: Context, prompt: Boolean = true) {
+    fun autoCheckIfDue(context: Context, enabled: Boolean) {
+        if (!enabled) return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val lastCheckMs = prefs.getLong(KEY_LAST_CHECK, 0L)
         if (!updateCheckIsDue(System.currentTimeMillis(), lastCheckMs, CHECK_INTERVAL_MS)) {
@@ -159,7 +157,7 @@ object UpdateManager {
             )
             return
         }
-        check(context, manual = false, prompt = prompt)
+        check(context, manual = false)
     }
 
     /**
@@ -172,7 +170,7 @@ object UpdateManager {
         _state.value = State.Available(UpdateInfo(version = "preview", changelog = changelog, apkUrl = "", sizeBytes = 0L))
     }
 
-    fun check(context: Context, manual: Boolean, prompt: Boolean = true) {
+    fun check(context: Context, manual: Boolean) {
         val current = _state.value
         if (current is State.Checking || current is State.Downloading) {
             DiagnosticsLog.event(
@@ -192,14 +190,14 @@ object UpdateManager {
                     _quietUpdate.value = info.takeIf { offer == UpdateOffer.QUIET }
                     _pendingUpdate.value = info.takeIf { offer != UpdateOffer.NONE }
                     _state.value = when {
-                        promptsUnasked(offer, info.important) && (prompt || manual) -> State.Available(info)
+                        promptsUnasked(offer, info.important) -> State.Available(info)
                         // Asked for from Settings, a rebuild is offered like anything else.
                         offer == UpdateOffer.QUIET && manual -> State.Available(info)
                         manual -> State.UpToDate(info.version)
                         else -> State.Idle
                     }
                     DiagnosticsLog.event(
-                        "Update check complete manual=$manual prompt=$prompt installed=$currentVersion build=$currentBuild " +
+                        "Update check complete manual=$manual installed=$currentVersion build=$currentBuild " +
                             "published=${info.version} publishedBuild=${info.build ?: "none"} " +
                             "result=${offer.name.lowercase()} important=${info.important}",
                     )

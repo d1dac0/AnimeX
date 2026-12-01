@@ -1892,6 +1892,32 @@ object SettingsStore {
         loaded.first { it }
     }
 
+    private val _accountSyncChoicePending = MutableStateFlow(false)
+    val accountSyncChoicePending = _accountSyncChoicePending.asStateFlow()
+
+    val canSyncEpisodeProgress: Boolean
+        get() = loaded.value && !_accountSyncChoicePending.value && autoSyncAniList.value
+
+    val canSyncWatchlist: Boolean
+        get() = loaded.value && !_accountSyncChoicePending.value && syncSavedToAniList.value
+
+    suspend fun requestAccountSyncChoice() {
+        awaitLoaded()
+        store.edit { it[ACCOUNT_SYNC_CHOICE_PENDING] = true }
+        _accountSyncChoicePending.value = true
+    }
+
+    suspend fun saveAccountSyncChoice(progress: Boolean, watchlist: Boolean) {
+        store.edit {
+            it[AUTO_SYNC] = progress
+            it[SYNC_SAVED_TO_ANILIST] = watchlist
+            it.remove(ACCOUNT_SYNC_CHOICE_PENDING)
+        }
+        _autoSyncAniList.value = progress
+        _syncSavedToAniList.value = watchlist
+        _accountSyncChoicePending.value = false
+    }
+
     /**
      * Every backed-up preference this device has actually set, as plain JSON.
      *
@@ -2113,6 +2139,7 @@ object SettingsStore {
         _playerClock.value = prefs[PLAYER_CLOCK] ?: true
         _tvDoubleBackToExit.value = prefs[TV_DOUBLE_BACK_TO_EXIT] ?: true
         _lastWorkingPipeOrigin.value = prefs[LAST_PIPE_ORIGIN].orEmpty()
+        _accountSyncChoicePending.value = prefs[ACCOUNT_SYNC_CHOICE_PENDING] ?: false
         loaded.value = true
     }
 
@@ -2172,6 +2199,7 @@ object SettingsStore {
     private val EXTERNAL_PLAYER_PACKAGE = stringPreferencesKey("external_player_package")
     private val PICTURE_IN_PICTURE = booleanPreferencesKey("picture_in_picture")
     private val PAUSE_DETAILS_OVERLAY = booleanPreferencesKey("pause_details_overlay")
+    private val ACCOUNT_SYNC_CHOICE_PENDING = booleanPreferencesKey("account_sync_choice_pending")
     private val AUTO_SYNC = booleanPreferencesKey("auto_sync_anilist")
     private val PREFER_DUB = booleanPreferencesKey("prefer_dub")
     private val RELEASE_NOTIFICATIONS = booleanPreferencesKey("release_notifications")
@@ -2467,6 +2495,7 @@ object SettingsStore {
      * the viewer never asked for there.
      */
     internal val nonBackupKeys: List<Preferences.Key<*>> = listOf(
+        ACCOUNT_SYNC_CHOICE_PENDING, // A prompt belongs to the sign-in that requested it.
         APP_BACKDROP_IMAGE,
         LAST_PIPE_ORIGIN,
         MIGRATED,

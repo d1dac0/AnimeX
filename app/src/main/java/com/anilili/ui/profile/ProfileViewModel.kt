@@ -149,9 +149,17 @@ class ProfileViewModel : ViewModel() {
 
     fun refresh() = loadIfLoggedIn(refresh = true)
 
-    fun onLoggedIn(token: String) {
-        AccountAdoption.adoptAniList(token)
-        loadIfLoggedIn()
+    fun onLoggedIn(token: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            try {
+                AccountAdoption.adoptAniList(token)
+                loadIfLoggedIn()
+                onSuccess()
+            } catch (error: Exception) {
+                error.rethrowIfCancellation()
+                _profile.value = UiState.Error(error.toFailure(AnililiError.ACCOUNT_LOGIN_ABANDONED))
+            }
+        }
     }
 
     /** MAL redirect hands back a code; trade it for tokens before loading the profile. */

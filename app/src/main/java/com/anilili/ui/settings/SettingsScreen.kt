@@ -952,8 +952,7 @@ fun SettingsScreen(
                 extractResult = AuthManager::extractToken,
                 onResult = {
                     loginService = null
-                    vm.onLoggedIn(it)
-                    confirmSignedIn(context, "AniList")
+                    vm.onLoggedIn(it) { confirmSignedIn(context, "AniList") }
                 },
                 onCancel = { loginService = null },
             )
@@ -2447,7 +2446,7 @@ fun SettingsScreen(
                 item(key = "DNS over HTTPS") {
                     MidnightSettingRow(
                         title = "DNS over HTTPS",
-                        description = "Useful when your provider blocks a source's address",
+                        description = "Automatic can send hostname lookups to Cloudflare or Google when your network blocks a source",
                         value = dohProvider.label,
                         onClick = { openPicker = SettingsPicker.DOH_PROVIDER },
                     )
@@ -2630,7 +2629,7 @@ fun SettingsScreen(
                 item(key = "Notification alerts") {
                     MidnightSettingSwitchRow(
                         title = "Notification alerts",
-                        description = "AniList notifications, or releases of saved anime when signed out",
+                        description = "Checks AniList in the background and may send saved anime IDs to look up release dates",
                         checked = releaseNotifications,
                         onCheckedChange = ::setReleaseNotifications,
                     )
@@ -2638,7 +2637,7 @@ fun SettingsScreen(
                 item(key = "Announcements") {
                     MidnightSettingSwitchRow(
                         title = "Announcements",
-                        description = "Rare notices from the developer, like an outage or a moved download",
+                        description = "Checks for developer notices in the background using Hugging Face and Nostr relays",
                         checked = announcements,
                         onCheckedChange = SettingsStore::setAnnouncements,
                     )
@@ -3151,7 +3150,7 @@ fun SettingsScreen(
                 item(key = "Check for updates on launch") {
                     MidnightSettingSwitchRow(
                         title = "Check for updates on launch",
-                        description = "Prompt when a new version is available",
+                        description = "Automatically look for a new version when the app opens",
                         checked = updateCheckOnLaunch,
                         onCheckedChange = SettingsStore::setUpdateCheckOnLaunch,
                     )
