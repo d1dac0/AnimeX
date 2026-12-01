@@ -516,7 +516,18 @@ class MainActivity : FragmentActivity() {
             event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
             event.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE
         if (!volume && com.anilili.ui.profiles.ProfilesUi.holdsLaunchInput) return true
-        return super.dispatchKeyEvent(event)
+        if (!AppGraph.isTv || event.action != KeyEvent.ACTION_DOWN || !isTvDirectionKey(event.keyCode)) {
+            return super.dispatchKeyEvent(event)
+        }
+        return try {
+            super.dispatchKeyEvent(event)
+        } catch (failure: IllegalArgumentException) {
+            if (!isDetachedComposeFocusFailure(failure)) throw failure
+            // The focus search lost its active child during this press. Let Compose finish
+            // reconciling focus and resolve the next press against the updated layout.
+            DiagnosticsLog.throwable("TV direction key interrupted by a focus change", failure)
+            true
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -992,7 +1003,9 @@ private fun MiruroRoot(
         },
     ) {
         NotificationPermissionEffect()
-        UpdatePromptHost()
+        if (!deviceProfile.isTv || com.anilili.ui.profiles.tvStartupCanShowUpdatePrompt()) {
+            UpdatePromptHost()
+        }
         Box(Modifier.fillMaxSize().nestedScroll(chromeScrollConnection)) {
             val hasPhoneBottomBar = showPhoneNavigation && !deviceProfile.useNavigationRail
             // A sign-in page drawn over the tab keeps the layout beneath it as it was and only
