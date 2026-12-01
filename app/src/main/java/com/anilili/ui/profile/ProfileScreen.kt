@@ -359,8 +359,7 @@ fun ProfileScreen(
                 extractResult = AuthManager::extractToken,
                 onResult = {
                     loginService = null
-                    vm.onLoggedIn(it)
-                    confirmSignedIn(context, "AniList")
+                    vm.onLoggedIn(it) { confirmSignedIn(context, "AniList") }
                 },
                 onCancel = { loginService = null },
             )

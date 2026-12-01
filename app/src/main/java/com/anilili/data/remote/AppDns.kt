@@ -62,7 +62,7 @@ enum class DohProvider(
     AUTO(
         storedValue = "auto",
         label = "Automatic",
-        description = "Your network's DNS, switching to secure DNS where it blocks a source",
+        description = "Uses your network DNS first. Can send hostname lookups to Cloudflare or Google if a source is blocked.",
         url = null,
         bootstrap = emptyList(),
     ),

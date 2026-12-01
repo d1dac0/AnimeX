@@ -3,6 +3,7 @@ package com.anilili.data.auth
 import android.content.Context
 import android.net.Uri
 import android.util.Base64
+import com.anilili.data.settings.SettingsStore
 import com.anilili.diagnostics.DiagnosticsLog
 import java.security.SecureRandom
 import kotlinx.coroutines.CoroutineScope
@@ -142,7 +143,9 @@ object MalAuthManager {
             .add("code", code)
             .add("code_verifier", verifier)
             .build()
-        store(requestTokens(body))
+        val fresh = requestTokens(body)
+        SettingsStore.requestAccountSyncChoice()
+        store(fresh)
         DiagnosticsLog.event("MAL login: token exchange succeeded")
     }
 

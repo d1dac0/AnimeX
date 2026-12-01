@@ -15,9 +15,8 @@ object WatchedTitles {
     private val STARTED_STATUSES = setOf("CURRENT", "REPEATING", "COMPLETED", "PAUSED", "DROPPED")
 
     /**
-     * The ids to send AniList as `id_not_in`, so the catalogue itself leaves them out and pages
-     * stay full. Local "every episode played" completions are not in here — deciding those needs
-     * the title's episode count, which only arrives with the result — so [hides] catches them.
+     * IDs excluded locally. Completions inferred from episode history also need the title's
+     * episode count, so [hides] checks those once a result supplies it.
      */
     fun excludedIds(
         filter: WatchedFilter,
@@ -29,6 +28,17 @@ object WatchedTitles {
         WatchedFilter.COMPLETED -> statuses.filterValues { it == "COMPLETED" }.keys + marked
         WatchedFilter.STARTED ->
             statuses.filterValues { it in STARTED_STATUSES }.keys + history.map(HistoryEntry::anilistId) + marked
+    }
+
+    /** Snapshot the local watch state once per browse request. */
+    internal fun browseFilter(filter: WatchedFilter): (Media) -> Boolean {
+        val history = LibraryStore.history.value
+        val excluded = excludedIds(filter, history = history)
+        val historyById = history.associateBy(HistoryEntry::anilistId)
+        return { media ->
+            media.id in excluded ||
+                (filter == WatchedFilter.COMPLETED && historyById[media.id]?.let { playedThrough(media, it) } == true)
+        }
     }
 
     /** Whether [media] is one [filter] leaves out, for results that did not come from AniList. */

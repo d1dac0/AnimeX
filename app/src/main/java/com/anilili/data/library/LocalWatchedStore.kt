@@ -3,6 +3,7 @@ package com.anilili.data.library
 import android.content.SharedPreferences
 import com.anilili.data.AppGraph
 import com.anilili.data.auth.AccountService
+import com.anilili.data.settings.SettingsStore
 import com.anilili.data.model.MediaListEntry
 import com.anilili.data.remote.isCatalogueNativeMediaId
 import com.anilili.diagnostics.DiagnosticsLog
@@ -192,7 +193,7 @@ object LocalWatchedStore {
      * the custom-list-only placeholders, whose status is not a statement.
      */
     internal fun deliverToAccount(service: AccountService, entries: List<MediaListEntry>) {
-        if (_entries.value.isEmpty()) return
+        if (!SettingsStore.canSyncEpisodeProgress || _entries.value.isEmpty()) return
         val remote = entries.mapNotNull { entry ->
             val media = entry.media ?: return@mapNotNull null
             val status = entry.status?.uppercase() ?: return@mapNotNull null
@@ -207,10 +208,12 @@ object LocalWatchedStore {
         scope.launch {
             // A refresh that lands while the previous batch is still being sent would only send the
             // same titles twice; the batch in flight ends in a refresh of its own.
+            if (!SettingsStore.canSyncEpisodeProgress || AccountService.active != service) return@launch
             if (!pushMutex.tryLock()) return@launch
             try {
                 val delivered = mutableSetOf<Int>()
                 plan.push.filterNot { it.anilistId in failedThisSession }.take(MAX_PUSHES_PER_RUN).forEach { entry ->
+                    if (!SettingsStore.canSyncEpisodeProgress || AccountService.active != service) return@forEach
                     if (!isWatched(entry.anilistId)) return@forEach
                     runCatching { AppGraph.repository.setAnimeWatched(entry.anilistId, true, entry.episodes) }
                         .onSuccess {

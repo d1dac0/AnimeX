@@ -10,6 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.anilili.data.settings.SettingsStore
 import com.anilili.data.AppGraph
 import com.anilili.data.auth.SimklAuthManager
 import com.anilili.diagnostics.DiagnosticsLog
@@ -75,10 +76,17 @@ class SimklSyncWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        SettingsStore.awaitLoaded()
         val anilistId = inputData.getInt(KEY_ANILIST_ID, 0)
         val op = inputData.getString(KEY_OP).orEmpty()
         val value = inputData.getString(KEY_VALUE).orEmpty()
         if (anilistId <= 0 || op.isEmpty()) return Result.failure()
+        val syncAllowed = when (op) {
+            OP_PROGRESS -> SettingsStore.canSyncEpisodeProgress
+            OP_SAVED -> SettingsStore.canSyncWatchlist
+            else -> !SettingsStore.accountSyncChoicePending.value
+        }
+        if (!syncAllowed) return Result.success()
         if (!SimklAuthManager.isLoggedIn) {
             log("abandoned", anilistId, op, value, "signed_out")
             return Result.success()

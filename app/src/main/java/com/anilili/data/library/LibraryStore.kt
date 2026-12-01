@@ -279,6 +279,7 @@ object LibraryStore {
      * signed-in list service, and to Simkl when that is connected beside it (or instead of one).
      */
     fun enqueueProgressSync(anilistId: Int, progress: Int, totalEpisodes: Int?) {
+        if (!SettingsStore.canSyncEpisodeProgress) return
         if (AccountService.active != null) {
             ListProgressSyncWorker.enqueue(appContext, anilistId, progress, totalEpisodes)
         }
@@ -353,7 +354,7 @@ object LibraryStore {
     fun canSyncProgress(anilistId: Int): Boolean =
         (AccountService.active != null || com.anilili.data.auth.SimklAuthManager.isLoggedIn) &&
             !com.anilili.data.remote.isCatalogueNativeMediaId(anilistId) &&
-            SettingsStore.autoSyncAniList.value
+            SettingsStore.canSyncEpisodeProgress
 
     fun historyFor(anilistId: Int): HistoryEntry? = _history.value.firstOrNull { it.anilistId == anilistId }
 
@@ -426,16 +427,17 @@ object LibraryStore {
         // Catalogue-native entries (hanime, One Pace) carry a negative, app-owned id. Posting one
         // to AniList or MAL would be a request about somebody else's anime, so they never sync.
         val syncable = !com.anilili.data.remote.isCatalogueNativeMediaId(entry.anilistId)
-        if (syncable && SettingsStore.syncSavedToAniList.value) {
+        if (syncable && SettingsStore.canSyncWatchlist) {
             com.anilili.data.remote.SimklTracker.saved(
                 entry.anilistId,
                 saved = updated.any { it.anilistId == entry.anilistId },
             )
         }
-        if (service != null && syncable && SettingsStore.syncSavedToAniList.value) {
+        if (service != null && syncable && SettingsStore.canSyncWatchlist) {
             val saved = updated.any { it.anilistId == entry.anilistId }
             scope.launch {
                 aniListSyncMutex.withLock {
+                    if (!SettingsStore.canSyncWatchlist || AccountService.active != service) return@withLock
                     runCatching { pushSavedState(service, entry.anilistId, saved) }
                         .onSuccess {
                             markSavedSyncSettled(setOf(entry.anilistId))
@@ -465,10 +467,11 @@ object LibraryStore {
     /** Push the whole device watchlist to whichever list service is signed in. */
     fun syncSavedToRemote() {
         val service = AccountService.active ?: return
-        if (!SettingsStore.syncSavedToAniList.value) return
+        if (!SettingsStore.canSyncWatchlist) return
         val savedIds = _watchlist.value.map { it.anilistId }
         scope.launch {
             aniListSyncMutex.withLock {
+                if (!SettingsStore.canSyncWatchlist || AccountService.active != service) return@withLock
                 runCatching {
                     when (service) {
                         AccountService.ANILIST -> AppGraph.repository.syncSavedAnime(savedIds)
@@ -499,7 +502,7 @@ object LibraryStore {
         // Custom lists keep their own queue, and it is owed whatever the watchlist setting says.
         CustomListStore.pushPending()
         val service = AccountService.active ?: return
-        if (!SettingsStore.syncSavedToAniList.value) return
+        if (!SettingsStore.canSyncWatchlist) return
         val batch = pendingSavedSync.take(MAX_SAVED_SYNC_RETRIES_PER_RUN)
         if (batch.isEmpty()) return
         scope.launch {
@@ -510,6 +513,7 @@ object LibraryStore {
                 )
                 val settled = mutableSetOf<Int>()
                 batch.forEach { anilistId ->
+                    if (!SettingsStore.canSyncWatchlist || AccountService.active != service) return@forEach
                     val saved = _watchlist.value.any { it.anilistId == anilistId }
                     runCatching { pushSavedState(service, anilistId, saved) }
                         .onSuccess { settled += anilistId }
@@ -635,7 +639,7 @@ object LibraryStore {
         // snapshot above so a mark the account already agrees with is recognised as settled.
         service?.let { LocalWatchedStore.deliverToAccount(it, entries) }
 
-        if (SettingsStore.syncSavedToAniList.value) {
+        if (SettingsStore.canSyncWatchlist) {
             hydrateWatchlistFromAniList(
                 entries.mapNotNull { entry ->
                     if (entry.status != "PLANNING") return@mapNotNull null

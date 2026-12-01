@@ -1,5 +1,6 @@
 package com.anilili.data.update
 
+import android.content.ContextWrapper
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,6 +14,12 @@ import org.junit.Test
  */
 class UpdateCheckDueTest {
     private val floor = 5L * 60 * 1000
+
+    @Test
+    fun disabledLaunchCheckDoesNotAccessTheContext() {
+        // The wrapper has no base. Accessing preferences here would fail before any network call.
+        UpdateManager.autoCheckIfDue(ContextWrapper(null), enabled = false)
+    }
 
     @Test
     fun `an install that has never checked is due`() {
