@@ -46,6 +46,46 @@ it means what lands on the device.
   Releases page, built by the workflow in `.github/workflows/release.yml`.
 - **Support happens here.** [Issues](https://github.com/d1dac0/AnimeX/issues), where you can report reproducible problems.
 
+## Changes since the fork
+
+This list covers user-facing changes since the fork's initial snapshot. For versioned downloads, see [GitHub Releases](https://github.com/d1dac0/AnimeX/releases).
+
+### Privacy and account controls
+
+- **Automatic usage reporting removed.** The release app used to send a daily usage ping without an opt-out. It no longer sends that ping. The fork also removed diagnostic collection, crash report prompts, ZIP sharing, the launcher shortcut, and the pairing trace panel. On launch, the updated app clears old app-private reporting data. [#112](https://github.com/d1dac0/AnimeX/pull/112)
+- **Update checks respect the switch.** Turn off **Check for updates on launch** to stop automatic checks. You can still check manually in Settings. [#113](https://github.com/d1dac0/AnimeX/issues/113)
+- **Hide Watched filters on the TV.** Browse keeps watched-title IDs on the device and loads more results as needed to fill the page. [#114](https://github.com/d1dac0/AnimeX/issues/114)
+- **Choose what to sync when linking an account.** The app names the connected services and asks about episode progress and watchlist sync before it sends automatic sync updates. Existing links keep their settings. [#115](https://github.com/d1dac0/AnimeX/issues/115)
+- **Background requests are explained in Settings.** Notification alerts can send saved title IDs to AniList to look up release dates. Announcements check Hugging Face and Nostr relays. Automatic DNS can send hostname lookups to Cloudflare or Google when the network blocks a source. [#116](https://github.com/d1dac0/AnimeX/issues/116)
+
+### Home, library, and discovery
+
+- **All in-progress shows are reachable.** Continue Watching scrolls through the full list. Cards show the next episode and its release countdown when available, with an AniList lookup for shows missing from the published schedule. [#2](https://github.com/d1dac0/AnimeX/pull/2), [#24](https://github.com/d1dac0/AnimeX/pull/24), [#28](https://github.com/d1dac0/AnimeX/pull/28)
+- **Continue Watching follows playback.** It resumes the episode you actually played and keeps its final position, including when you leave during an episode. [#42](https://github.com/d1dac0/AnimeX/pull/42)
+- **Top-scored anime by year.** The dashboard adds a configurable carousel that opens to the current year. Pick another year with the remote and browse qualifying AniList titles across formats. The existing Top rated row remains available. [#40](https://github.com/d1dac0/AnimeX/pull/40)
+- **TV backups work without a save dialog.** Back up to a file writes to **Downloads/Anilili** when possible and shows the saved location. Restore can use a file picker. [#6](https://github.com/d1dac0/AnimeX/pull/6)
+- **Phone sign-in is easier to find.** TVs now offer **Sign in from my phone** in Settings. The phone side requires a compatible phone build. [#10](https://github.com/d1dac0/AnimeX/pull/10)
+
+### Playback and remote navigation
+
+- **First press pauses.** Press D-pad Center over playing video to pause and show controls on both TV player paths. [#110](https://github.com/d1dac0/AnimeX/pull/110)
+- **See the actual native playback quality.** A brief readout shows the resolution at startup and after the stream settles on a new quality. [#30](https://github.com/d1dac0/AnimeX/pull/30)
+- **Playback recovers after the screensaver.** Leaving the TV player frees its decoder and buffer while retaining the episode and position. Returning restores the picture and honors whether playback was paused before leaving. [#104](https://github.com/d1dac0/AnimeX/pull/104), [#108](https://github.com/d1dac0/AnimeX/pull/108)
+- **Back restores your place.** Home returns focus to the same title where possible, recovers when cards disappear, and lets Up reach the navigation bar without a spotlight. On leaving playback, Details focuses the episode that was playing, including after Next or autoplay. [#26](https://github.com/d1dac0/AnimeX/pull/26), [#93](https://github.com/d1dac0/AnimeX/pull/93), [#95](https://github.com/d1dac0/AnimeX/pull/95)
+- **Details keeps its state.** Initial focus lands on Watch or a usable fallback. Tabs, episode ranges, Find, and rail positions survive navigation and newly arriving episodes. Back closes Find and returns to its chip. [#96](https://github.com/d1dac0/AnimeX/pull/96)
+- **List status dialogs stay usable while saving.** Focus stays on the selected action, and Back can close the dialog while the save finishes. [#94](https://github.com/d1dac0/AnimeX/pull/94)
+
+### TV performance and reliability
+
+- **Less work while moving through Home and Details.** Artwork waits for focus to settle where appropriate, and lower-powered TVs use lighter visual effects. The year picker opens at the selected year, and long season download lists render as you scroll. [#102](https://github.com/d1dac0/AnimeX/pull/102), [#103](https://github.com/d1dac0/AnimeX/pull/103), [#106](https://github.com/d1dac0/AnimeX/pull/106)
+- **Lighter startup and playback.** The app can skip the video intro on episode links and lower-powered TVs. Account loading, artwork caches, library saves, and provider setup do less work on the UI thread or retain less memory. Offline progress saves and player controls cause fewer redraws. [#94](https://github.com/d1dac0/AnimeX/pull/94), [#95](https://github.com/d1dac0/AnimeX/pull/95), [#97](https://github.com/d1dac0/AnimeX/pull/97), [#98](https://github.com/d1dac0/AnimeX/pull/98), [#100](https://github.com/d1dac0/AnimeX/pull/100), [#101](https://github.com/d1dac0/AnimeX/pull/101), [#104](https://github.com/d1dac0/AnimeX/pull/104), [#105](https://github.com/d1dac0/AnimeX/pull/105)
+- **Background work yields to playback.** MP4 exports and release refreshes defer while watching. External playback releases idle proxy connections and uses a separate notification from downloads. AniList notification polling runs only when enabled and signed in, and release sync uses narrower account requests. [#92](https://github.com/d1dac0/AnimeX/pull/92), [#99](https://github.com/d1dac0/AnimeX/pull/99), [#104](https://github.com/d1dac0/AnimeX/pull/104)
+- **Embedded playback and sign-in recover more gracefully.** Failed web players can reopen a fresh view, sign-in offers Retry if its web page stops, and background provider checks avoid interrupting playback with Cloudflare prompts. [#91](https://github.com/d1dac0/AnimeX/pull/91)
+
+### Downloads and updates
+
+- **This fork publishes Android TV and Fire TV builds on GitHub.** Releases include a universal APK and smaller ARM builds. The in-app updater follows this fork's signed release manifest, with Nostr relay fallback. The project page and install instructions point to the fork's releases. [#12](https://github.com/d1dac0/AnimeX/pull/12), [#32](https://github.com/d1dac0/AnimeX/pull/32), [#34](https://github.com/d1dac0/AnimeX/pull/34)
+
 ## TV experience
 
 <table>
@@ -93,8 +133,6 @@ it means what lands on the device.
   nobody in.
 - **Updates from this repository:** the app checks Releases, verifies a signed manifest, and falls
   back to the Nostr relays carrying the same event. Settings → Check for updates.
-- **Useful diagnostics:** shareable support reports containing app, playback, device, network, and
-  recent diagnostic information when troubleshooting is needed.
 
 The phone half of TV sign-in pairing — a television shows a code, a phone signs in and hands the
 session over — is in the source, but it needs the `mobile` flavour to be built. This fork publishes
@@ -147,8 +185,8 @@ The app reads
 `https://github.com/d1dac0/AnimeX/releases/latest/download/update.json`, verifies the signature
 against the public key built into the app, and compares build numbers — which is why a rebuild with
 an unchanged version name still reaches an install, quietly. If GitHub is unreachable, the relays
-carrying the same event are the fallback. The check runs at launch, or on demand in Settings →
-Check for updates.
+carrying the same event are the fallback. Automatic checks run at launch when **Check for updates
+on launch** is enabled. To check manually, open Settings → **Check for updates**.
 
 A run that fails after the draft is created leaves a draft behind rather than a half-published
 release, so a broken build never becomes the "latest" the updater reads.
