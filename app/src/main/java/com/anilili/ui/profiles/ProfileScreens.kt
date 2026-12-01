@@ -188,6 +188,18 @@ private val AvatarColors = listOf(
     Color(0xFF8E24AA), Color(0xFF00ACC1), Color(0xFFD81B60), Color(0xFF6D4C41),
 )
 
+@Composable
+internal fun tvStartupCanShowUpdatePrompt(): Boolean {
+    val introDone by ProfilesUi.launchIntroDone.collectAsState()
+    val profiles by Profiles.profiles.collectAsState()
+    val activeId by Profiles.activeId.collectAsState()
+    val overlay by ProfilesUi.overlay.collectAsState()
+    val active = profiles.firstOrNull { it.id == activeId }
+    // Setup, account onboarding, and the picker have their own focus window.
+    // Wait for that window to close before showing the update prompt.
+    return introDone && profiles.isNotEmpty() && active?.accountStepDone != false && overlay == null
+}
+
 /**
  * Everything profiles put on screen, television only. Mounted once inside the app's root so the
  * device profile, theme and interface scale all reach it.
