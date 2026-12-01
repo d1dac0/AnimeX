@@ -2055,14 +2055,16 @@ class MiruroRepository(
      * and the request is spent on the titles that actually need it — the current season, where
      * Konoha is either thin or absent.
      *
+     * AniZip fills in missing synopses and stills using anime-local episode numbers.
+     *
      * AniList comes last and costs nothing: the rows are already in [info], which this function has
-     * fetched anyway. It goes last because it is the only one of the three that does not state an
-     * episode number — see [streamingEpisodeMetadata] — so it is the one most likely to hang a
+     * fetched anyway. It goes last because it is the only source that does not state an
+     * episode number (see [streamingEpisodeMetadata]), so it is the one most likely to hang a
      * still on the wrong row, and it should only ever reach an episode the other two left blank.
      * It is still worth having, because it covers the airing season Konoha does not and does so
      * without a TMDB id mapping that may not exist yet.
      *
-     * The adult guard covers all three: TMDB does not index hentai, so a hit on an adult AniList id
+     * The adult guard covers all sources: TMDB does not index hentai, so a hit on an adult AniList id
      * is some unrelated show whose stills would then illustrate this one.
      */
     suspend fun episodeMetadata(anilistId: Int): List<EpisodeMetadata> {
@@ -2102,7 +2104,9 @@ class MiruroRepository(
                 "Episode metadata cut to season id=$anilistId konoha=${konohaRun.size} season=${fromKonoha.size}",
             )
         }
-        if (fromKonoha.isNotEmpty() && fromKonoha.none { it.still.isNullOrBlank() }) return fromKonoha
+        if (fromKonoha.isNotEmpty() && fromKonoha.all { !it.still.isNullOrBlank() && !it.overview.isNullOrBlank() }) {
+            return fromKonoha
+        }
         val fromTmdb = if (tmdb.isConfigured) {
             tmdb.episodeMetadata(info, konoha.tmdbRefFor(anilistId))
         } else {
@@ -2113,7 +2117,14 @@ class MiruroRepository(
                 "Episode metadata filled from TMDB id=$anilistId konoha=${fromKonoha.size} tmdb=${fromTmdb.size}",
             )
         }
-        val merged = mergeEpisodeMetadataSources(fromKonoha, fromTmdb)
+        val preferred = mergeEpisodeMetadataSources(fromKonoha, fromTmdb)
+        if (preferred.isNotEmpty() && preferred.all { !it.still.isNullOrBlank() && !it.overview.isNullOrBlank() }) {
+            return preferred
+        }
+        val fromAniZip = aniZip.episodes(anilistId).filter { episode ->
+            info.episodes?.let { episode.number <= it } ?: true
+        }
+        val merged = mergeEpisodeMetadataSources(preferred, fromAniZip)
         if (merged.isNotEmpty() && merged.none { it.still.isNullOrBlank() }) return merged
         val aniListRows = streamingEpisodeMetadata(info.streamingEpisodes)
         // The licensor's listing is numbered for whatever run it streams, which for a series AniList

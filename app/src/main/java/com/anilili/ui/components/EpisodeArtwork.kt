@@ -15,6 +15,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -63,10 +67,15 @@ fun EpisodeArtwork(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
     compact: Boolean = false,
+    errorImage: String? = null,
 ) {
+    var useErrorImage by remember(image, errorImage) { mutableStateOf(false) }
     Box(modifier = modifier.clipToBounds()) {
         AsyncImage(
-            model = image,
+            model = if (useErrorImage) errorImage else image,
+            onError = {
+                if (!errorImage.isNullOrBlank() && errorImage != image) useErrorImage = true
+            },
             contentDescription = null,
             contentScale = contentScale,
             modifier = Modifier

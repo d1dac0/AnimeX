@@ -161,8 +161,6 @@ import com.anilili.ui.components.WatchProgressBar
 import com.anilili.ui.components.blockIndexOf
 import com.anilili.ui.components.openingEpisode
 import com.anilili.ui.home.rememberedTvRailRequester
-import com.anilili.ui.components.episodeArtworkFallback
-import com.anilili.ui.components.episodeArtworkImage
 import com.anilili.ui.components.episodeBlocks
 import com.anilili.ui.components.episodeMarkedWatched
 import com.anilili.ui.components.episodeWatchFraction
@@ -183,7 +181,7 @@ import com.anilili.util.cached
 private val TvDetailPadding = 48.dp
 
 private val TvDetailCardShape = TvCardCornerShape
-private val TvEpisodeCardWidth = 204.dp
+private val TvEpisodeThumbnailWidth = 132.dp
 
 @OptIn(ExperimentalFoundationApi::class)
 /**
@@ -284,12 +282,12 @@ private fun tvHoldStepSize(repeats: Int): Int = when {
 }
 
 /**
- * Turns a held Left or Right into jumps of several items once it has been down long enough.
+ * Turns a held Up or Down into jumps of several items once it has been down long enough.
  *
  * A remote's own repeat moves the cursor one card per repeat, which on a series with a thousand
  * episodes is a viewer holding a button for four minutes. [step] is asked to travel instead, and
  * answers whether it could: at either end of the strip it says no and the press goes back to
- * ordinary focus search, so holding Right at the last episode still leaves the strip rather than
+ * ordinary focus search, so holding Down at the last episode still leaves the strip rather than
  * dying against its edge.
  *
  * The repeats *between* jumps are swallowed deliberately. Letting them through would move the
@@ -298,8 +296,8 @@ private fun tvHoldStepSize(repeats: Int): Int = when {
 private fun Modifier.tvHoldToStep(step: (Int) -> Boolean): Modifier = onPreviewKeyEvent { event ->
     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
     val direction = when (event.key) {
-        Key.DirectionLeft -> -1
-        Key.DirectionRight -> 1
+        Key.DirectionUp -> -1
+        Key.DirectionDown -> 1
         else -> return@onPreviewKeyEvent false
     }
     val repeats = event.nativeKeyEvent.repeatCount
@@ -308,18 +306,6 @@ private fun Modifier.tvHoldToStep(step: (Int) -> Boolean): Modifier = onPreviewK
     step(direction * tvHoldStepSize(repeats))
 }
 
-/**
- * Cinematic 10-foot title page: one picture, one episode described over it, and a strip along the
- * foot for everything the page can move to.
- *
- * The two-pane layout this replaced put the title's own metadata on the left and a vertical episode
- * list on the right, which spent half the screen on text a viewer reads once and gave the episodes
- * — the reason the page is open — a column narrow enough for two of them to be on screen at a time.
- * Here the episodes run the full width, and the space above them describes whichever one the cursor
- * is on: its number, its name, when it aired, how long it runs, what it is about and what viewers
- * scored it. Nothing is hidden that was not hidden before; the series' own synopsis moves under the
- * header's title when no episode is selected yet, which is exactly when a viewer wants it.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TvDetailContent(
@@ -438,14 +424,7 @@ internal fun TvDetailContent(
             }
         }
     }
-    // Deliberately no fallback to the first episode. Until the cursor reaches the strip the page
-    // is describing the season — its score, whether it is still airing, what it is — which is what
-    // a viewer arriving from Home wants to read. Guessing at episode one instead would answer a
-    // question nobody had asked yet and hide the one they had.
-    //
-    // A lambda rather than a value: [focusedId] changes on every step along the strip, and read
-    // here it recomposed the whole page — the tabs, the strip, every derived list — per press. Read
-    // inside the header and the backdrop, only those two recompose for it.
+    // Episode selection drives only the episode summary and backdrop.
     val described: () -> EpisodeItem? = {
         focusedId?.let { id ->
             episodes.firstOrNull { it.pipeId == id } ?: upcomingEpisode?.takeIf { it.pipeId == id }
@@ -454,17 +433,11 @@ internal fun TvDetailContent(
 
     val blurEpisodeImages by SettingsStore.blurEpisodeImages.collectAsState()
     val seasonArtwork = season.bannerImage ?: season.coverImage.best
-    val fallbackImage = episodeArtworkFallback(episodes, seasonArtwork)
     // The still of the episode under the cursor becomes the page's backdrop — but only while the
     // viewer has asked to see episode art at all. Blurring a full-screen backdrop would leave the
     // page looking broken rather than spoiler-free, so the season's own artwork stands in instead.
     // The choice itself lives in [tvDetailBackdropSource] (#58), so the JVM suite can pin it.
     //
-    // The season's artwork, not [fallbackImage]. That one is withheld when no episode has a still,
-    // so the cards do not repeat one picture a dozen times — a rule about a list of cards, and it
-    // was blanking the backdrop along with them: Aware! Meisaku-kun (2026), twelve episodes and no
-    // stills anywhere, opened on a black page while its unreleased sequel, with no episodes to
-    // trip the rule, showed its cover. One backdrop cannot look repeated.
     val backdrop: () -> Any? = {
         tvDetailBackdropSource(described()?.image, seasonArtwork, showEpisodeImages = !blurEpisodeImages)
     }
@@ -634,10 +607,7 @@ internal fun TvDetailContent(
             .background(canvas),
     ) {
         TvDetailBackdrop(backdrop)
-        // Two gradients rather than one: the horizontal keeps the header legible over whatever the
-        // still happens to be, and the vertical darkens the lower half a little so the strip's
-        // cards stand off the picture. Only a little: the strip ends well above the bottom edge, and
-        // fading the foot almost to the canvas left a black band across the screen under it.
+        // Keep the series synopsis readable over the backdrop.
         Box(
             Modifier.fillMaxSize().background(
                 Brush.horizontalGradient(
@@ -658,125 +628,147 @@ internal fun TvDetailContent(
             ),
         )
 
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxSize()
-                // The top bar floats over this page as it does over Home, so the header starts
-                // below it rather than sliding its logo under the clock.
-                .padding(top = 62.dp, bottom = 12.dp),
+                .padding(start = 44.dp, top = 68.dp, end = 34.dp, bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            TvDetailHeader(
-                // The header takes the height its own text needs and no more, so everything under
-                // it — the buttons, the tabs, the strip — rides up against a one-line summary and
-                // steps back down for a two-line one. The weight is still what stops a long title
-                // from squeezing the strip off the bottom of the screen.
-                modifier = Modifier.weight(1f, fill = false),
-                season = season,
-                logo = data.logo,
-                episode = { if (isMovie) null else described() },
-                isMovie = isMovie,
-                resume = seasonResume,
-                saved = saved,
-                listStatusLabel = listStatusLabel,
-                canWatch = canWatch,
-                onWatch = playCurrent,
-                onStudioClick = onStudioClick,
-                downloadPreparing = downloads.batchPreparing,
-                // Only with the strip it orders on screen, and only when there is an order to turn.
-                episodeOrder = episodeOrder.takeIf { tab == TvDetailTab.EPISODES && !isMovie && episodes.size > 1 },
-                onToggleOrder = { SettingsStore.setEpisodeOrder(episodeOrder.toggled()) },
-                onDownload = downloads.openBatch.takeIf { downloadScope.isNotEmpty() },
-                primaryActionFocusRequester = primaryActionFocusRequester,
-                saveActionFocusRequester = saveActionFocusRequester,
-                onPrimaryFocusAcquired = {
-                    // Watch is where a page opens anyway, so a page left from it keeps no marker.
-                    focusMemory.marker = null
-                    onPrimaryFocusAcquired()
-                },
-            )
-
-            TvDetailTabs(
-                selected = tab,
-                // Related is only worth a stop when there is something behind it; the seasons ride
-                // this same row, after the tabs, rather than behind a tab of their own.
-                tabs = TvDetailTab.entries.filter { entry ->
-                    when (entry) {
-                        TvDetailTab.EPISODES -> !isMovie
-                        TvDetailTab.RELATED -> franchise.isNotEmpty() || suggestions.isNotEmpty()
-                    }
-                },
-                onSelect = { tab = it },
-                selectedChipTarget = tabsFocusTarget,
-                // Only beside the episodes they switch between: on Related a season chip would
-                // change the header while nothing under it did.
-                seasons = if (tab == TvDetailTab.EPISODES && !isMovie) data.seasons else emptyList(),
-                seasonLabels = data.seasonLabels,
-                selectedSeasonId = data.selectedSeasonId,
-                onSelectSeason = onSelectSeason,
-                selectedSeasonTarget = seasonRowTarget,
-                // The shelves take the seasons' place on Related. One shelf and nothing else is the
-                // whole rail, and chips that only ever say "All" are furniture.
-                relatedFilters = relatedFilters.takeIf { tab == TvDetailTab.RELATED && it.size > 2 }.orEmpty(),
-                selectedRelatedFilter = activeRelatedFilter,
-                onSelectRelatedFilter = { relatedFilter = it },
-            )
-
-            when (tab) {
-                TvDetailTab.EPISODES -> TvEpisodeStrip(
-                    episodes = shownEpisodes,
-                    allEpisodeCount = episodes.size,
+            Column(
+                modifier = Modifier.weight(if (isMovie) 1f else 0.46f).fillMaxHeight(),
+            ) {
+                TvDetailHeader(
+                    modifier = Modifier.weight(2f, fill = false),
                     season = season,
-                    blocks = blockLabels,
-                    selectedBlockIndex = blockIndex,
-                    query = query,
-                    searching = searching,
-                    fallbackImage = fallbackImage,
+                    logo = data.logo,
+                    isMovie = isMovie,
                     resume = seasonResume,
-                    loading = data.seasonEpisodesLoading,
-                    onSelectBlock = {
-                        query = ""
-                        selectedBlockIndex = it
+                    saved = saved,
+                    listStatusLabel = listStatusLabel,
+                    canWatch = canWatch,
+                    onWatch = playCurrent,
+                    onStudioClick = onStudioClick,
+                    downloadPreparing = downloads.batchPreparing,
+                    // Only with the strip it orders on screen, and only when there is an order to turn.
+                    episodeOrder = episodeOrder.takeIf { tab == TvDetailTab.EPISODES && !isMovie && episodes.size > 1 },
+                    onToggleOrder = { SettingsStore.setEpisodeOrder(episodeOrder.toggled()) },
+                    onDownload = downloads.openBatch.takeIf { downloadScope.isNotEmpty() },
+                    primaryActionFocusRequester = primaryActionFocusRequester,
+                    saveActionFocusRequester = saveActionFocusRequester,
+                    onPrimaryFocusAcquired = {
+                        // Watch is where a page opens anyway, so a page left from it keeps no marker.
+                        focusMemory.marker = null
+                        onPrimaryFocusAcquired()
                     },
-                    onQueryChange = { query = it },
-                    onSearchingChange = { searching = it },
-                    onEpisodeFocused = {
-                        focusedId = it.pipeId
-                        focusMemory.marker = tvEpisodeFocusMarker(it.pipeId)
-                    },
-                    onPlay = playEpisode,
-                    onToggleWatched = toggleWatched,
-                    arrivalFocusPipeId = arrivalEpisode?.pipeId,
-                    restoreFocusPipeId = restoreEpisodePipeId,
-                    onInitialFocusResult = { landed ->
-                        if (restoreEpisodePipeId != null) {
-                            onRestoreResult(landed)
-                        } else if (!landed) {
-                            focusScope.launch { focusFirstAction() }
+                )
+                if (!isMovie && tab == TvDetailTab.EPISODES) {
+                    Box(Modifier.weight(1f, fill = false)) {
+                        described()?.let { episode ->
+                            TvFocusedEpisodeSummary(
+                                episode = episode,
+                                unaired = episodeIsUnaired(episode, season),
+                                modifier = Modifier.padding(top = 14.dp),
+                            )
                         }
-                    },
-                    openOnPipeId = startEpisode?.pipeId,
-                    upFocusTarget = tabsFocusTarget,
-                    seasons = data.seasons,
-                    seasonLabels = data.seasonLabels,
-                    selectedSeasonId = data.selectedSeasonId,
-                    onSelectSeason = onSelectSeason,
-                    selectedSeasonTarget = seasonRowTarget,
-                    upcomingEpisode = upcomingEpisode,
-                    upcomingFirst = episodeOrder == EpisodeOrder.NEWEST_FIRST,
-                )
-                TvDetailTab.RELATED -> TvRelatedCompactRail(
-                    related = relatedCards,
-                    // Under "All" the release order and the community picks run on in one rail, so
-                    // each is named where it starts; a single shelf is already named by its chip.
-                    labelShelves = activeRelatedFilter == RelatedFilter.ALL &&
-                        relatedCards.distinctBy(TvRelatedCard::shelf).size > 1,
-                    // A fresh shelf starts at its head rather than wherever the last one was left.
-                    resetKey = activeRelatedFilter,
-                    onAnimeClick = onAnimeClick,
-                    onCardFocused = { focusMemory.marker = tvRelatedFocusMarker(it) },
-                    restoreMediaId = restoreRelatedId,
-                    onRestoreResult = onRestoreResult,
-                )
+                    }
+                }
+            }
+
+            if (!isMovie || relatedCards.isNotEmpty()) {
+                val panelShape = RoundedCornerShape(16.dp)
+                Column(
+                    modifier = Modifier
+                        .weight(0.54f)
+                        .fillMaxHeight()
+                        .clip(panelShape)
+                        .background(Color.Black.copy(alpha = 0.48f))
+                        .border(1.dp, Color.White.copy(alpha = 0.12f), panelShape)
+                        .padding(12.dp),
+                ) {
+                    TvDetailTabs(
+                        selected = tab,
+                        // Related is only worth a stop when there is something behind it; the seasons ride
+                        // this same row, after the tabs, rather than behind a tab of their own.
+                        tabs = TvDetailTab.entries.filter { entry ->
+                            when (entry) {
+                                TvDetailTab.EPISODES -> !isMovie
+                                TvDetailTab.RELATED -> franchise.isNotEmpty() || suggestions.isNotEmpty()
+                            }
+                        },
+                        onSelect = { tab = it },
+                        selectedChipTarget = tabsFocusTarget,
+                        // Only beside the episodes they switch between: on Related a season chip would
+                        // change the header while nothing under it did.
+                        seasons = if (tab == TvDetailTab.EPISODES && !isMovie) data.seasons else emptyList(),
+                        seasonLabels = data.seasonLabels,
+                        selectedSeasonId = data.selectedSeasonId,
+                        onSelectSeason = onSelectSeason,
+                        selectedSeasonTarget = seasonRowTarget,
+                        // The shelves take the seasons' place on Related. One shelf and nothing else is the
+                        // whole rail, and chips that only ever say "All" are furniture.
+                        relatedFilters = relatedFilters.takeIf { tab == TvDetailTab.RELATED && it.size > 2 }.orEmpty(),
+                        selectedRelatedFilter = activeRelatedFilter,
+                        onSelectRelatedFilter = { relatedFilter = it },
+                    )
+
+                    when (tab) {
+                        TvDetailTab.EPISODES -> TvEpisodeStrip(
+                            episodes = shownEpisodes,
+                            allEpisodeCount = episodes.size,
+                            season = season,
+                            blocks = blockLabels,
+                            selectedBlockIndex = blockIndex,
+                            query = query,
+                            searching = searching,
+                            fallbackImage = seasonArtwork,
+                            resume = seasonResume,
+                            loading = data.seasonEpisodesLoading,
+                            onSelectBlock = {
+                                query = ""
+                                selectedBlockIndex = it
+                            },
+                            onQueryChange = { query = it },
+                            onSearchingChange = { searching = it },
+                            onEpisodeFocused = {
+                                focusedId = it.pipeId
+                                focusMemory.marker = tvEpisodeFocusMarker(it.pipeId)
+                            },
+                            onPlay = playEpisode,
+                            onToggleWatched = toggleWatched,
+                            arrivalFocusPipeId = arrivalEpisode?.pipeId,
+                            restoreFocusPipeId = restoreEpisodePipeId,
+                            onInitialFocusResult = { landed ->
+                                if (restoreEpisodePipeId != null) {
+                                    onRestoreResult(landed)
+                                } else if (!landed) {
+                                    focusScope.launch { focusFirstAction() }
+                                }
+                            },
+                            openOnPipeId = startEpisode?.pipeId,
+                            upFocusTarget = tabsFocusTarget,
+                            seasons = data.seasons,
+                            seasonLabels = data.seasonLabels,
+                            selectedSeasonId = data.selectedSeasonId,
+                            onSelectSeason = onSelectSeason,
+                            selectedSeasonTarget = seasonRowTarget,
+                            upcomingEpisode = upcomingEpisode,
+                            upcomingFirst = episodeOrder == EpisodeOrder.NEWEST_FIRST,
+                        )
+                        TvDetailTab.RELATED -> TvRelatedCompactRail(
+                            related = relatedCards,
+                            // Under "All" the release order and the community picks run on in one rail, so
+                            // each is named where it starts; a single shelf is already named by its chip.
+                            labelShelves = activeRelatedFilter == RelatedFilter.ALL &&
+                                relatedCards.distinctBy(TvRelatedCard::shelf).size > 1,
+                            // A fresh shelf starts at its head rather than wherever the last one was left.
+                            resetKey = activeRelatedFilter,
+                            onAnimeClick = onAnimeClick,
+                            onCardFocused = { focusMemory.marker = tvRelatedFocusMarker(it) },
+                            restoreMediaId = restoreRelatedId,
+                            onRestoreResult = onRestoreResult,
+                        )
+                    }
+                }
             }
         }
     }
@@ -849,7 +841,6 @@ private fun TvDetailHeader(
      * The episode the cursor is on, or null for the season. Read where it is drawn rather than
      * passed by value, so a step along the strip recomposes only this summary.
      */
-    episode: () -> EpisodeItem?,
     isMovie: Boolean,
     resume: HistoryEntry?,
     saved: Boolean,
@@ -920,7 +911,7 @@ private fun TvDetailHeader(
     // the rest bar a minimum for the logo (its synopsis keeps to whole lines of it), and the logo
     // takes what is left, never more than its full 88dp.
     Layout(
-        modifier = modifier.fillMaxWidth().padding(start = TvDetailPadding, end = TvDetailPadding),
+        modifier = modifier.fillMaxWidth(),
         content = {
             // Bounded on both axes: a long wordmark is held to the width, a tall stacked one to the
             // height. SeriesLogo trims the transparent margin first, so the bound applies to the ink.
@@ -947,23 +938,13 @@ private fun TvDetailHeader(
                 }
             }
 
-            // One slot either way, so the measure policy below can count on three.
             Box {
-                val focusedEpisode = episode()
-                if (focusedEpisode != null) {
-                    TvFocusedEpisodeSummary(
-                        episode = focusedEpisode,
-                        unaired = episodeIsUnaired(focusedEpisode, season),
-                        modifier = Modifier.padding(top = 10.dp),
-                    )
-                } else {
-                    TvSeasonSummary(
-                        season = season,
-                        description = description,
-                        onStudioClick = onStudioClick,
-                        modifier = Modifier.padding(top = 10.dp),
-                    )
-                }
+                TvSeasonSummary(
+                    season = season,
+                    description = description,
+                    onStudioClick = onStudioClick,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
             }
 
             // Wraps rather than squeezes: with a resumed series the first button reads "Continue E10"
@@ -1090,11 +1071,6 @@ private fun TvDetailHeader(
                             )
                         }
                     }
-                    // The whole synopsis. The header keeps it to two lines at most — fewer under a
-                    // tall logo, none while an episode is focused — and that text is not focusable,
-                    // so a remote had no way to read past the ellipsis. Offered whenever there is a
-                    // synopsis at all, not only when it was clipped: the episode summary replaces it
-                    // as soon as the cursor reaches the strip, so it is often not on screen to measure.
                     if (description.isNotBlank()) {
                         val synopsisFocus = rememberFocusFill()
                         Button(
@@ -1155,7 +1131,7 @@ private fun TvDetailHeader(
 
 /** The logo's full height, and the least it is squeezed to before the synopsis gives way instead. */
 private val TvHeaderLogoMaxHeight = 88.dp
-private val TvHeaderLogoMinHeight = 64.dp
+private val TvHeaderLogoMinHeight = 36.dp
 
 /** The action row's height, labelled buttons and bare icons alike. */
 private val TvHeaderActionHeight = 36.dp
@@ -1236,7 +1212,7 @@ private fun TvFocusedEpisodeSummary(
         episode.overview?.takeIf { it.isNotBlank() }?.let { overview ->
             FittedSynopsis(
                 text = overview,
-                maxLines = 2,
+                maxLines = 3,
                 topGap = 6.dp,
                 modifier = Modifier.weight(1f, fill = false),
             )
@@ -1245,13 +1221,7 @@ private fun TvFocusedEpisodeSummary(
 }
 
 /**
- * What the page says about the season itself, before the cursor has reached an episode.
- *
- * The same slot the episode summary occupies, answering the question a viewer has on arrival
- * instead: how well regarded it is, whether it is still airing, when it is from, how long an
- * episode runs and what kind of show it is. Score and status are set as their own marks because
- * they are what the eye goes to first from across a room; the rest is muted and set behind a rule,
- * because it is detail rather than headline.
+ * Metadata and synopsis for the season shown in the left pane.
  */
 @Composable
 private fun TvSeasonSummary(
@@ -1373,7 +1343,7 @@ private fun TvSeasonSummary(
         if (description.isNotBlank()) {
             FittedSynopsis(
                 text = description,
-                maxLines = 2,
+                maxLines = 5,
                 topGap = 8.dp,
                 modifier = Modifier.width(760.dp).weight(1f, fill = false),
             )
@@ -1470,19 +1440,6 @@ private fun tvSeasonYears(season: Media): String? {
     }
 }
 
-/**
- * An episode number as the card corner prints it: "E01", "E12", "E1043", "E13.5".
- *
- * Padded to two digits so a season's cards read as a column of the same width rather than as a
- * ragged one, and left alone past that: padding "E0100" would be wrong and padding recap numbers
- * would be nonsense.
- */
-private fun tvEpisodeCardNumber(episode: EpisodeItem): String {
-    val label = episode.displayNumber
-    val padded = if (label.length == 1 && label.all { it.isDigit() }) "0$label" else label
-    return "E$padded"
-}
-
 /** One episode score as a viewer reads it: one decimal, never a trailing zero's worth of noise. */
 private fun tvEpisodeRating(rating: Double): String = String.format(Locale.US, "%.1f", rating)
 
@@ -1574,7 +1531,7 @@ private fun TvDetailTabs(
             .focusGroup()
             .horizontalScroll(rememberScrollState())
             // Room above for this row's ring and the action row's, so neither touches the other.
-            .padding(start = TvDetailPadding, end = TvDetailPadding, top = 11.dp, bottom = 5.dp),
+            .padding(horizontal = 4.dp, vertical = 5.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1614,13 +1571,7 @@ private fun TvDetailTabs(
     }
 }
 
-/**
- * The episodes themselves: the range chips over a strip that runs the width of the screen.
- *
- * Focus is reported upwards on every move, because the header above is describing whatever the
- * cursor is on — that reporting is the whole mechanism by which this page says anything about an
- * episode at all.
- */
+/** Season episodes, range selection and search for the TV Details panel. */
 @Composable
 private fun TvEpisodeStrip(
     episodes: List<EpisodeItem>,
@@ -1836,7 +1787,7 @@ private fun TvEpisodeStrip(
         if (episodes.isEmpty()) return@step false
         val from = focusedIndex()
         val target = (from + delta).coerceIn(0, episodes.lastIndex)
-        // At either end the press is given back, so holding Right on the last episode leaves the
+        // At either end the press is given back, so holding Down on the last episode leaves the
         // strip by ordinary focus search rather than stopping dead against its edge.
         if (target == from) return@step false
         scope.launch {
@@ -1852,7 +1803,17 @@ private fun TvEpisodeStrip(
         true
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Episodes", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            if (allEpisodeCount > 0) {
+                Text("$allEpisodeCount total", style = MaterialTheme.typography.labelMedium)
+            }
+        }
         if (searching || hasRanges) Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1877,7 +1838,7 @@ private fun TvEpisodeStrip(
                 // no episode after 900 could be reached from the TV. Focus moving onto a chip
                 // scrolls it into view, as it does in the season row above.
                 .horizontalScroll(rememberScrollState())
-                .padding(start = TvDetailPadding, end = TvDetailPadding),
+                .padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1929,7 +1890,7 @@ private fun TvEpisodeStrip(
         }
 
         when {
-            episodes.isNotEmpty() -> LazyRow(
+            episodes.isNotEmpty() || upcomingEpisode != null -> LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1939,17 +1900,16 @@ private fun TvEpisodeStrip(
                     .focusProperties {
                         enter = { rememberedTvRailRequester(focusTargets, focusedIndex()) }
                     }
-                    .focusGroup()
-                    .tvFocusHandoff(Key.DirectionUp, cardUpTarget),
-                contentPadding = PaddingValues(horizontal = TvDetailPadding, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    .focusGroup(),
+                contentPadding = PaddingValues(horizontal = 5.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val upcomingCard: LazyListScope.() -> Unit = {
                     upcomingEpisode?.let { upcoming ->
                         item(key = upcoming.pipeId) {
                             TvEpisodeCard(
                                 episode = upcoming,
-                                image = episodeArtworkImage(null, fallbackImage),
+                                fallbackImage = fallbackImage,
                                 blurred = blurEpisodeImages,
                                 watchedFraction = 0f,
                                 watched = false,
@@ -1959,6 +1919,10 @@ private fun TvEpisodeStrip(
                                 // Nothing to mark: there is no episode behind it yet.
                                 onToggleWatched = {},
                                 onFocused = { onEpisodeFocused(upcoming) },
+                                modifier = Modifier.tvFocusHandoff(
+                                    Key.DirectionUp,
+                                    cardUpTarget.takeIf { upcomingFirst || episodes.isEmpty() },
+                                ),
                             )
                         }
                     }
@@ -1968,7 +1932,7 @@ private fun TvEpisodeStrip(
                     val unaired = episodeIsUnaired(episode, season)
                     TvEpisodeCard(
                         episode = episode,
-                        image = episodeArtworkImage(episode.image, fallbackImage),
+                        fallbackImage = fallbackImage,
                         blurred = blurEpisodeImages,
                         watchedFraction = episodeWatchFraction(resume, episode.number),
                         watched = episodeMarkedWatched(resume, episode.number),
@@ -1984,7 +1948,9 @@ private fun TvEpisodeStrip(
                             focusedPipeId = episode.pipeId
                             onEpisodeFocused(episode)
                         },
-                        modifier = Modifier.tvFocusTarget(focusTargets.getOrNull(index)),
+                        modifier = Modifier
+                            .tvFocusTarget(focusTargets.getOrNull(index))
+                            .tvFocusHandoff(Key.DirectionUp, cardUpTarget.takeIf { index + leadingItems == 0 }),
                     )
                 }
                 if (!upcomingFirst) upcomingCard()
@@ -2314,7 +2280,7 @@ private fun TvDetailMetadata(
 @Composable
 private fun TvEpisodeCard(
     episode: EpisodeItem,
-    image: String?,
+    fallbackImage: String?,
     blurred: Boolean,
     watchedFraction: Float,
     watched: Boolean,
@@ -2332,132 +2298,57 @@ private fun TvEpisodeCard(
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
-    // #58: read inside graphicsLayer rather than in composition, so the animation re-layers the
-    // card without recomposing it, and held at 1f on the low-cost TV path for the same reason the
-    // Related cards beside the episodes strip drop it.
-    val lowCostTvEffects = LocalAppDeviceProfile.current.useLowCostTvEffects
-    val animatedScale = if (lowCostTvEffects) {
-        null
-    } else {
-        animateFloatAsState(if (focused) 1.045f else 1f, label = "tv-episode-card-scale")
-    }
     val countdown = airsAt?.takeIf { unaired }?.let { tvEpisodeCountdown(it) }
-    // The eye is offered on everything that has aired. It used to be drawn only once an episode was
-    // already watched, which made it a badge that happened to be pressable: the only way to *make*
-    // the mark was the hold, and a hold is invisible from a sofa. An unaired card gets none, the
-    // same as the phone row: there is no episode behind it yet to have seen. That is also what
-    // keeps it clear of the counting-down face, which washes the whole card and would be sharing
-    // the top-left corner with it.
+    // An episode that has yet to air cannot be marked watched.
     val showEye = !unaired
-    // Where Down from the card goes. Held here rather than by the strip because nothing outside the
-    // card needs to address it, and Down is the only way in: focus search from a focused card walks
-    // up and out rather than down into it, so Left and Right never see this and crossing a hundred
-    // episodes still costs one press each.
     val eyeTarget = remember { TvFocusTarget() }
 
-    Column(
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .width(TvEpisodeCardWidth)
-            .zIndex(if (focused) 1f else 0f)
-            .graphicsLayer {
-                val scale = animatedScale?.value ?: 1f
-                scaleX = scale
-                scaleY = scale
-            }
+            .fillMaxWidth()
             // A counting card keeps its clock at full strength and dims its picture instead: the
             // clock is the thing on it worth reading, and greying it with the rest hid exactly that.
             .alpha(if (unaired && countdown == null) UNAIRED_ALPHA else 1f)
             .onFocusChanged {
                 focused = it.isFocused
-                // Reported on arrival only. The header above describes whatever the cursor is on,
-                // and a card that reported its departure too would blank that description for the
-                // frame between one card losing focus and the next one taking it.
-                if (it.isFocused) onFocused()
+                if (it.hasFocus) onFocused()
             }
-            // The indication fills the clickable's box, which here is exactly the artwork, so an
-            // unshaped one showed as four square corners behind a round card. No caption hangs
-            // below this one, so it needs no room under it the way Home's rails do.
-            // Ahead of the clip, which would otherwise shave off a ring drawn outside the card.
             .focusHalo(focused, TvDetailCardShape)
             .clip(TvDetailCardShape)
-            // combinedClickable's long press is pointer-only; the remote gets its own. The hold
-            // still marks the episode, for the viewer who learned it that way.
-            //
-            // Off while the eye holds the cursor, because this handler runs in the **preview** pass
-            // and the preview pass walks from the root down — so it sees OK before the focused eye
-            // does and eats it, and the eye's one job became "play the episode". Disabled, the press
-            // falls through to the eye underneath, which is what the cursor is on.
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), TvDetailCardShape)
             .dpadClickable(
                 onClick = { if (!unaired) onClick() },
                 onLongClick = onToggleWatched,
                 enabled = !eyeTarget.holdsFocus,
             )
-            // Down, though, belongs to the eye — and it is handed over rather than redirected with
-            // `focusProperties { down = … }`, which Compose would then consult *instead of* the
-            // spatial search and would swallow the press outright if it ever failed to land.
-            .tvFocusHandoff(Key.DirectionDown, eyeTarget.takeIf { showEye })
+            .tvFocusHandoff(Key.DirectionRight, eyeTarget.takeIf { showEye })
             .combinedClickable(
                 onClickLabel = "Play episode ${episode.displayNumber}",
                 onLongClickLabel = if (watched) "Mark unwatched" else "Mark watched",
                 onClick = { if (!unaired) onClick() },
                 onLongClick = onToggleWatched,
-            ),
+            )
+            .padding(7.dp),
     ) {
         Box(
             Modifier
-                .fillMaxWidth()
+                .width(TvEpisodeThumbnailWidth)
                 .aspectRatio(16f / 9f)
                 .clip(TvDetailCardShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .border(1.dp, Color.White.copy(.08f), TvDetailCardShape),
         ) {
             EpisodeArtwork(
-                image = image,
+                image = episode.image?.takeIf { it.isNotBlank() } ?: fallbackImage,
+                errorImage = fallbackImage,
+                compact = true,
                 blurred = blurred,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
             )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        0f to Color.Black.copy(.02f),
-                        .50f to Color.Black.copy(.08f),
-                        1f to Color.Black.copy(.86f),
-                    ),
-                ),
-            )
-            // Under the number, which still names the episode being counted down to.
             countdown?.let { TvEpisodeCountdownFace(it, episode.displayNumber) }
-            // The number and the filler mark are both things the catalogue says *about* the episode,
-            // so they share the corner the number already had. That leaves the top-left to the eye
-            // alone, which is then in the same place on every card whether or not it is filled.
-            Row(
-                modifier = Modifier.align(Alignment.TopEnd).padding(7.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (episode.filler) EpisodeFillerBadge()
-                Text(
-                    tvEpisodeCardNumber(episode),
-                    color = Color.White,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(Color.Black.copy(.70f))
-                        .padding(horizontal = 7.dp, vertical = 3.dp),
-                )
-            }
-            if (showEye) {
-                EpisodeWatchedToggle(
-                    watched = watched,
-                    onToggle = onToggleWatched,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(5.dp)
-                        .tvFocusTarget(eyeTarget),
-                )
-            }
             // Progress stays. It is the one thing the card says that the header cannot: which of
             // these the viewer has already been through and how far.
             WatchProgressBar(
@@ -2467,6 +2358,37 @@ private fun TvEpisodeCard(
                     .fillMaxWidth()
                     .padding(horizontal = 9.dp)
                     .padding(bottom = 8.dp),
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f).padding(horizontal = 11.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "EPISODE ${episode.displayNumber}",
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                if (episode.filler) EpisodeFillerBadge()
+            }
+            Text(
+                episode.distinctTitle ?: "Episode ${episode.displayNumber}",
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (showEye) {
+            EpisodeWatchedToggle(
+                watched = watched,
+                onToggle = onToggleWatched,
+                modifier = Modifier.tvFocusTarget(eyeTarget),
             )
         }
     }
