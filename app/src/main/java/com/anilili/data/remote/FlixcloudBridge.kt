@@ -34,7 +34,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 object FlixcloudBridge {
     private const val ORIGIN = "https://flixcloud.cc"
     private const val TAG = "FlixcloudBridge"
-    private val demand = ResolverDemand("flixcloud")
+    private val demand = ResolverDemand()
     val resolverRequired = demand.required
 
     private val main = Handler(Looper.getMainLooper())
@@ -49,7 +49,6 @@ object FlixcloudBridge {
     fun attach(wv: WebView) {
         DiagnosticsLog.event("$TAG.attach")
         webView = wv
-        com.anilili.diagnostics.ResolverDiagnostics.viewChanged("flixcloud", true)
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
         with(wv.settings) {
@@ -118,11 +117,9 @@ object FlixcloudBridge {
             @android.annotation.TargetApi(android.os.Build.VERSION_CODES.O)
             override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
                 DiagnosticsLog.event("$TAG render process gone didCrash=${detail?.didCrash()}")
-                com.anilili.diagnostics.ResolverDiagnostics.rendererGone("flixcloud", detail?.didCrash())
                 complete(activeId, null, "render_gone")
                 if (webView === view) {
                     webView = null
-                    com.anilili.diagnostics.ResolverDiagnostics.viewChanged("flixcloud", false)
                 }
                 return true
             }
@@ -133,7 +130,6 @@ object FlixcloudBridge {
         if (webView !== wv) return
         DiagnosticsLog.event("$TAG.detach")
         webView = null
-        com.anilili.diagnostics.ResolverDiagnostics.viewChanged("flixcloud", false)
         activeId = null
         pending.entries.toList().forEach { (id, deferred) ->
             if (pending.remove(id, deferred)) deferred.complete(null)

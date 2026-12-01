@@ -22,7 +22,4 @@
     <string name="external_playback_notification_title">Playing in another app</string>
     <string name="external_playback_notification_description">Anilili is keeping this stream available</string>
     <string name="external_playback_notification_stop">Stop</string>
-    <string name="diagnostics_shortcut_short">Diagnostics</string>
-    <string name="diagnostics_shortcut_long">Send diagnostics</string>
-    <string name="diagnostics_shortcut_disabled">Diagnostics are unavailable</string>
 </resources>

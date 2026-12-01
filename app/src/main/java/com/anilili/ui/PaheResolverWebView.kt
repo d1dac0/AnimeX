@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.anilili.data.remote.PaheBridge
-import com.anilili.diagnostics.CrashReporter
 import com.anilili.diagnostics.DiagnosticsLog
 import com.anilili.diagnostics.WebViewProcessController
 
@@ -33,7 +32,6 @@ fun PaheResolverWebView() {
         AndroidView(
             factory = { ctx ->
                 try {
-                    DiagnosticsLog.webViewPackage("PaheResolverWebView factory")
                     WebView(ctx).also {
                         // Timers are paused process-wide, never per view; a pause left behind by
                         // the embed player would stall the clearance into its cooldown.
@@ -47,7 +45,7 @@ fun PaheResolverWebView() {
                         WebViewProcessController.register(it, "animepahe-resolver")
                     }
                 } catch (e: Throwable) {
-                    CrashReporter.logNonFatal("System WebView unavailable; AnimePahe disabled", e)
+                    DiagnosticsLog.throwable("System WebView unavailable; AnimePahe disabled", e)
                     View(ctx)
                 }
             },

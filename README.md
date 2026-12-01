@@ -44,8 +44,7 @@ it means what lands on the device.
   update check reads this repository's Releases, not a chat server.
 - **Downloads are here.** The three TV APKs and the update manifest live on this repository's
   Releases page, built by the workflow in `.github/workflows/release.yml`.
-- **Support happens here.** [Issues](https://github.com/d1dac0/AnimeX/issues), with the app's shared
-  diagnostics ZIP attached when there is a reproducible problem.
+- **Support happens here.** [Issues](https://github.com/d1dac0/AnimeX/issues), where you can report reproducible problems.
 
 ## TV experience
 
@@ -217,9 +216,7 @@ signed by that Nostr key. Keep backups off this machine.
 ## Community and support
 
 Support is [GitHub Issues](https://github.com/d1dac0/AnimeX/issues), which is also where release
-notes and provider-status discussions belong. For a reproducible bug, attach the app's shared
-diagnostics ZIP (Settings → Send diagnostics) so the report carries the app, playback, device, and
-network details.
+notes and provider-status discussions belong. For a reproducible bug, include the app version, device model, and steps to reproduce it.
 
 ## License and disclaimer
 

@@ -408,7 +408,6 @@ class PlaybackService : MediaSessionService() {
         // module — playback just runs local.
         castRoute = CastRoutes.create(this)
         activePlayer = player
-        PlaybackDiagnostics.attach(player)
         AudioOutputMonitor.attach(player)
         player.addListener(playbackListener(player))
         castRoute?.let { it.player.addListener(playbackListener(it.player)) }

@@ -90,7 +90,5 @@ from outside the checkout and never committed.
   protocol changes.
 - `docs/TV_PAIRING_PROTOCOL.md`: phone-to-TV sign-in. Implemented and unit-tested, never run across
   two real devices.
-- `docs/DIAGNOSTICS.md`: what a diagnostics ZIP contains and what gets redacted. Extend the
-  redaction when adding a field that can carry user content.
 - `docs/ERROR_CODES.md`: generated from `AnililiError` by `ErrorCatalogTest`. Change the catalog,
   not the doc; the codes are the only thing that survives a minified build.

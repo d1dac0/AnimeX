@@ -49,7 +49,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.anilili.data.remote.ALLANIME_USER_AGENT
 import com.anilili.data.remote.AllAnimeCaptchaCoordinator
 import com.anilili.data.remote.AllAnimeCaptchaSolution
-import com.anilili.diagnostics.CrashReporter
 import com.anilili.diagnostics.DiagnosticsLog
 import com.anilili.diagnostics.WebViewProcessController
 import com.anilili.ui.adaptive.focusFill
@@ -214,7 +213,7 @@ private fun CaptchaWebView(
                 }
             }
             } catch (e: Throwable) {
-                CrashReporter.logNonFatal("System WebView unavailable; AllAnime CAPTCHA skipped", e)
+                DiagnosticsLog.throwable("System WebView unavailable; AllAnime CAPTCHA skipped", e)
                 // Posted: cancelling clears the coordinator's state, which must not change in the
                 // middle of the composition that is building this view.
                 Handler(Looper.getMainLooper()).post { currentOnCancel() }

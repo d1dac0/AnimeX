@@ -28,8 +28,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.anilili.errors.AnililiFailure
 import com.anilili.errors.ErrorAction
+import com.anilili.errors.AnililiFailure
 import com.anilili.ui.dialogs.MidnightModal
 import com.anilili.ui.dialogs.MidnightModalTitle
 import com.anilili.ui.dialogs.MidnightQuietAction
@@ -45,7 +45,7 @@ import com.anilili.ui.theme.Midnight
  * whoever actually wants it.
  *
  * The code is the part that travels. It is what someone types into Discord, and the only thing in
- * the UI that can be matched against a diagnostics bundle, so it is always present and always
+ * the UI that identifies the catalogued error, so it is always present and always
  * selectable — never abbreviated away to save a few pixels.
  */
 
@@ -144,16 +144,13 @@ fun MidnightErrorNotice(
  * Everything the one-liner left out, on request.
  *
  * This is where the prose that used to be in the list row lives: the underlying exception, the
- * platform's own error name, whatever the call site attached. Ending in **Send diagnostics** is the
- * point of the whole screen — it is the moment someone is most willing to send a report, and the
- * code shown above it is what makes that report findable afterwards.
+ * platform's own error name and the catalogued error code.
  */
 @Composable
 fun ErrorDetailsDialog(
     failure: AnililiFailure,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    onSendDiagnostics: (() -> Unit)? = null,
 ) {
     MidnightModal(onDismiss = onDismiss, modifier = modifier) {
         MidnightModalTitle(
@@ -178,9 +175,6 @@ fun ErrorDetailsDialog(
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (onSendDiagnostics != null) {
-                MidnightQuietAction(text = ErrorAction.SEND_DIAGNOSTICS.label, onClick = onSendDiagnostics)
-            }
             MidnightQuietAction(text = "Close", onClick = onDismiss)
         }
     }

@@ -238,10 +238,6 @@ object BackupManager {
      * normal app, so a backup written there on a television cannot be taken off it — which is the
      * same as not having been written. Downloads is visible to a file manager, readable over USB,
      * and survives an uninstall.
-     *
-     * The same route [com.anilili.diagnostics.DiagnosticsExport] uses for reports, for the same
-     * reason; kept separate rather than shared because that one is about a zip of logs and carries
-     * its own permission dance.
      */
     fun saveToDownloads(context: Context, document: BackupDocument): String? = runCatching {
         val name = AppBackup.fileName()

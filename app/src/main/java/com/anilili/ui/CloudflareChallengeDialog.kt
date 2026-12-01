@@ -47,7 +47,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.anilili.data.remote.CloudflareChallengeCoordinator
 import com.anilili.data.remote.CloudflareClearance
 import com.anilili.data.remote.CloudflareClearanceStore
-import com.anilili.diagnostics.CrashReporter
 import com.anilili.diagnostics.DiagnosticsLog
 import com.anilili.diagnostics.WebViewProcessController
 import com.anilili.ui.adaptive.focusFill
@@ -226,7 +225,7 @@ private fun CloudflareWebView(
                 loadUrl(url)
             }
             } catch (e: Throwable) {
-                CrashReporter.logNonFatal("System WebView unavailable; Cloudflare challenge skipped", e)
+                DiagnosticsLog.throwable("System WebView unavailable; Cloudflare challenge skipped", e)
                 // Posted: cancelling clears the coordinator's state, which must not change in the
                 // middle of the composition that is building this view.
                 Handler(Looper.getMainLooper()).post { currentOnCancel() }

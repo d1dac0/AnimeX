@@ -52,7 +52,7 @@ internal object PaheBridge {
     private const val TAG = "PaheBridge"
     const val ORIGIN = "https://animepahe.pw"
 
-    private val demand = ResolverDemand("animepahe")
+    private val demand = ResolverDemand()
 
     /** Whether the hidden resolver needs to be mounted. Collected by the app's WebView host. */
     val resolverRequired = demand.required
@@ -122,7 +122,6 @@ internal object PaheBridge {
                     "$TAG render process gone didCrash=${detail?.didCrash()} " +
                         "priority=${detail?.rendererPriorityAtExit()}",
                 )
-                com.anilili.diagnostics.ResolverDiagnostics.rendererGone("animepahe", detail?.didCrash())
                 view?.let(::detach)
                 return true
             }

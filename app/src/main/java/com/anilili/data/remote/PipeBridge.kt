@@ -155,7 +155,7 @@ internal const val PIPE_SOURCE_RESPONSE_TIMEOUT_MS = 8_000L
  */
 @SuppressLint("StaticFieldLeak")
 object PipeBridge {
-    private val demand = ResolverDemand("pipe")
+    private val demand = ResolverDemand()
     val resolverRequired = demand.required
 
     private val mutableHumanCheck = MutableStateFlow<String?>(null)
@@ -532,7 +532,6 @@ object PipeBridge {
         webView = wv
         challengePasses = 0
         humanCheckAttempts = 0
-        com.anilili.diagnostics.ResolverDiagnostics.viewChanged("pipe", true)
         if (ready.isCompleted) ready = CompletableDeferred()
         pageReadyState = null
 
@@ -670,7 +669,6 @@ object PipeBridge {
                     "PipeBridge render process gone didCrash=${detail?.didCrash()} " +
                         "priority=${detail?.rendererPriorityAtExit()}",
                 )
-                com.anilili.diagnostics.ResolverDiagnostics.rendererGone("pipe", detail?.didCrash())
                 view?.let(::detach)
                 return true
             }
@@ -776,7 +774,6 @@ object PipeBridge {
         mutableHumanCheck.value = null
         mutableHumanCheckPending.value = false
         webView = null
-        com.anilili.diagnostics.ResolverDiagnostics.viewChanged("pipe", false)
         ready = CompletableDeferred()
         pageReadyState = null
         pending.entries.toList().forEach { (id, request) ->

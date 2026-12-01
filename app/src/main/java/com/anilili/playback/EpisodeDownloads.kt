@@ -44,7 +44,6 @@ import com.anilili.R
 import com.anilili.diagnostics.DiagnosticsLog
 import com.anilili.errors.AnililiError
 import com.anilili.errors.report
-import com.anilili.diagnostics.DiagnosticsHttpEventListener
 import com.anilili.ui.nav.Routes
 import com.anilili.ui.watch.CategoryAudioDecision
 import com.anilili.ui.watch.categoryAudioDecision
@@ -334,7 +333,6 @@ object EpisodeDownloads {
         .withLegacyTrustAnchors()
         .dns(AppDns)
         .addInterceptor(AppDns.InterceptionRetry)
-        .eventListenerFactory(DiagnosticsHttpEventListener.Factory)
         .followRedirects(true)
         .followSslRedirects(true)
         .retryOnConnectionFailure(true)

@@ -7,7 +7,7 @@ import org.junit.Test
 class ResolverDemandTest {
     @Test
     fun `one lease keeps resolver required until it closes`() {
-        val demand = ResolverDemand("test-single")
+        val demand = ResolverDemand()
 
         val lease = demand.acquire()
         assertTrue(demand.required.value)
@@ -18,7 +18,7 @@ class ResolverDemandTest {
 
     @Test
     fun `overlapping leases cannot release each other`() {
-        val demand = ResolverDemand("test-overlap")
+        val demand = ResolverDemand()
 
         val first = demand.acquire()
         val second = demand.acquire()
@@ -31,7 +31,7 @@ class ResolverDemandTest {
 
     @Test
     fun `closing a lease twice is harmless`() {
-        val demand = ResolverDemand("test-idempotent")
+        val demand = ResolverDemand()
         val lease = demand.acquire()
 
         lease.close()
@@ -42,7 +42,7 @@ class ResolverDemandTest {
 
     @Test
     fun `warm session survives the catalog request closing until source handoff completes`() {
-        val demand = ResolverDemand("test-warm-handoff")
+        val demand = ResolverDemand()
         val warmSession = demand.acquire()
         val catalogRequest = demand.acquire()
 

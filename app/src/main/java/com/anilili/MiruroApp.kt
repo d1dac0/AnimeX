@@ -13,7 +13,6 @@ import coil.memory.MemoryCache
 import com.anilili.data.AppGraph
 import com.anilili.data.auth.AuthManager
 import com.anilili.data.auth.MalAuthManager
-import com.anilili.diagnostics.CrashReporter
 import com.anilili.data.library.LibraryStore
 import com.anilili.data.settings.AppIcon
 import com.anilili.data.settings.SettingsStore
@@ -28,9 +27,6 @@ import com.anilili.data.reminder.ReleaseSyncScheduler
 import com.anilili.data.announce.AnnouncementManager
 import com.anilili.data.announce.AnnouncementScheduler
 import com.anilili.diagnostics.DiagnosticsLog
-import com.anilili.diagnostics.DiagnosticsPerformanceMonitor
-import com.anilili.diagnostics.DiagnosticsSystemMonitor
-import com.anilili.diagnostics.DiagnosticsShareManager
 import com.anilili.playback.EpisodeDownloads
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,27 +62,6 @@ class MiruroApp : Application(), ImageLoaderFactory {
         // network failure. (The rule predates the OkHttp pipe, when GeckoView started :gpu, :tab*
         // and :crashhelper of its own; it still holds for the same reason.)
         if (!isMainProcess()) return
-        DiagnosticsLog.init(this)
-        // Install before any other app work so initialization failures are captured synchronously.
-        CrashReporter.init(this)
-        DiagnosticsLog.event("MiruroApp.onCreate start")
-        DiagnosticsLog.installLifecycleCallbacks(this)
-        DiagnosticsLog.startMainThreadWatchdog()
-        DiagnosticsLog.installApplicationStartInfoListener(this)
-        DiagnosticsLog.snapshot(this, "MiruroApp.onCreate")
-        DiagnosticsLog.event(
-            "MiruroApp process=${currentProcessName() ?: "unknown"} pid=${Process.myPid()} " +
-                "thread=${Thread.currentThread().name} abis=${Build.SUPPORTED_ABIS.joinToString()}",
-        )
-        // Do not query WebView during ordinary startup. Some provider builds initialize the
-        // Chromium process even for metadata-looking calls. The actual resolver/login/player
-        // factories record the provider after a WebView is genuinely needed.
-        if (isDiagnosticsProcess()) {
-            DiagnosticsLog.event("MiruroApp diagnostics process; skipping normal app init")
-            return
-        }
-        DiagnosticsSystemMonitor.install(this)
-        DiagnosticsPerformanceMonitor.install(this)
         // Off the startup path deliberately. Opening Media3's download index scans the cache
         // directory and opens SQLite — measured at 211ms of the 440ms spent in onCreate on a TV
         // stick, with an empty cache, and it grows with the number of downloads. Nothing during
@@ -94,18 +69,8 @@ class MiruroApp : Application(), ImageLoaderFactory {
         // into EpisodeDownloads initializes on demand behind the same lock, so a caller that
         // arrives early simply waits for this to finish rather than racing it.
         startupScope.launch {
-            // First, so a report from a device that "just closed" opens with the reason it closed.
-            DiagnosticsLog.deviceProfile(this@MiruroApp)
-            DiagnosticsLog.logPreviousExits(this@MiruroApp)
-            // Uploads are user-driven now. Cancel requests and remove reports left by versions
-            // that handed diagnostic sending to WorkManager.
-            runCatching {
-                androidx.work.WorkManager.getInstance(this@MiruroApp)
-                    .cancelAllWorkByTag("diagnostics-upload")
-                    .result
-                    .get()
-            }.onFailure { DiagnosticsLog.throwable("Legacy diagnostics work cancellation failed", it) }
-            DiagnosticsShareManager.discardLegacyPendingReports(this@MiruroApp)
+            runCatching { removeLegacyReportingData() }
+                .onFailure { DiagnosticsLog.throwable("Legacy reporting cleanup failed", it) }
             runCatching { EpisodeDownloads.initialize(this@MiruroApp) }
                 .onFailure { DiagnosticsLog.throwable("EpisodeDownloads initialization failed", it) }
             // Downloads and exports enqueue one uniquely-named work request per episode, so a
@@ -166,7 +131,6 @@ class MiruroApp : Application(), ImageLoaderFactory {
         // After SettingsStore, whose switch the check consults before it fetches anything.
         diagnosticsStep("AnnouncementManager.init") { AnnouncementManager.init(this) }
         diagnosticsStep("AnnouncementScheduler.schedule") { AnnouncementScheduler.schedule(this) }
-        diagnosticsStep("UsagePing.init") { com.anilili.data.usage.UsagePing.init(this) }
         // The launcher icon follows the accent, but only switches once the app is out of sight:
         // some launchers redraw or drop the icon when its entry moves (AppIcon).
         diagnosticsStep("AppIcon observer") {
@@ -185,18 +149,6 @@ class MiruroApp : Application(), ImageLoaderFactory {
             }
         }
         DiagnosticsLog.event("MiruroApp.onCreate complete")
-    }
-
-    override fun onTrimMemory(level: Int) {
-        super.onTrimMemory(level)
-        DiagnosticsLog.event("MiruroApp.onTrimMemory level=$level")
-        DiagnosticsLog.snapshot(this, "trimMemory")
-    }
-
-    override fun onLowMemory() {
-        super.onLowMemory()
-        DiagnosticsLog.event("MiruroApp.onLowMemory")
-        DiagnosticsLog.snapshot(this, "lowMemory")
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
@@ -248,6 +200,18 @@ class MiruroApp : Application(), ImageLoaderFactory {
         return (free / 20).coerceIn(32L * 1024 * 1024, ceiling)
     }
 
+    private fun removeLegacyReportingData() {
+        val workManager = androidx.work.WorkManager.getInstance(this)
+        workManager.cancelAllWorkByTag("diagnostics-upload")
+        workManager.cancelUniqueWork("usage-ping")
+        filesDir.resolve("diagnostics").deleteRecursively()
+        filesDir.resolve("diagnostic_uploads").deleteRecursively()
+        filesDir.resolve("last_crash.txt").delete()
+        cacheDir.resolve("diagnostics").deleteRecursively()
+        cacheDir.resolve("diagnostic-submission").deleteRecursively()
+        getSharedPreferences("anilili_usage", MODE_PRIVATE).edit().clear().apply()
+    }
+
     private inline fun diagnosticsStep(name: String, block: () -> Unit) {
         val startedAt = SystemClock.elapsedRealtime()
         DiagnosticsLog.event("$name start")
@@ -281,7 +245,6 @@ class MiruroApp : Application(), ImageLoaderFactory {
         StrictMode.setVmPolicy(vmPolicy.build())
     }
 
-    private fun isDiagnosticsProcess(): Boolean = currentProcessName() == "$packageName:diagnostics"
 
     private fun currentProcessName(): String? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

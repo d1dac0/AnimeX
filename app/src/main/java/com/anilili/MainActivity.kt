@@ -152,9 +152,6 @@ import com.anilili.data.remote.canHostPipeEngine
 import com.anilili.data.settings.MenuLanguage
 import com.anilili.data.settings.SettingsStore
 import com.anilili.data.update.UpdateManager
-import com.anilili.diagnostics.CrashReportDialog
-import com.anilili.diagnostics.CrashReporter
-import com.anilili.diagnostics.DiagnosticsJankMonitor
 import com.anilili.diagnostics.DiagnosticsLog
 import com.anilili.diagnostics.chromiumRestartIsFatal
 import com.anilili.playback.EpisodeDownloads
@@ -275,9 +272,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         // Before the activity starts, so a result for a recreated activity is still delivered.
         com.anilili.playback.ExternalPlaybackReturns.register(this)
-        DiagnosticsJankMonitor.install(this)
         window.decorView.setBackgroundColor(Color.BLACK)
-        DiagnosticsLog.snapshot(this, "MainActivity.afterSuper")
         DiagnosticsLog.event(
             "MainActivity intent action=${intent.action ?: "none"} " +
                 "data=${intent.dataString ?: "none"} categories=${intent.categories?.joinToString() ?: "none"} " +
@@ -287,7 +282,6 @@ class MainActivity : FragmentActivity() {
         // leanback launcher over a stock handheld image, where the ui mode says NORMAL forever.
         // Recorded rather than read live: the categories only arrive on a launcher start.
         if (isLeanbackLaunch(intent.categories)) SettingsStore.recordLeanbackLaunch()
-        DiagnosticsLog.watchFirstDraw(window.decorView, "MainActivity")
         val profileSwitchLaunch = intent.getBooleanExtra(
             com.anilili.data.profiles.ProfileRestartActivity.EXTRA_PROFILE_SWITCHED,
             false,
@@ -403,21 +397,6 @@ class MainActivity : FragmentActivity() {
                             AllAnimeCaptchaHost()
                             CloudflareChallengeHost()
                             AnnouncementHost()
-                            var crashReport by remember { mutableStateOf(CrashReporter.pendingReport()) }
-                            crashReport?.let { report ->
-                                CrashReportDialog(
-                                    report = report,
-                                    onAccepted = {
-                                        // The report is now in the user-controlled Android share flow.
-                                        CrashReporter.clear()
-                                        crashReport = null
-                                    },
-                                    onDiscard = {
-                                        CrashReporter.clear()
-                                        crashReport = null
-                                    },
-                                )
-                            }
                             // Over the app, under the intro: keeps Home out of sight between the
                             // intro leaving and "Who's watching?" drawing its own window.
                             com.anilili.ui.profiles.LaunchPickerCover()
@@ -524,7 +503,6 @@ class MainActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         DiagnosticsLog.event("MainActivity.onResume")
-        DiagnosticsLog.snapshot(this, "MainActivity.onResume")
     }
 
     override fun onPause() {

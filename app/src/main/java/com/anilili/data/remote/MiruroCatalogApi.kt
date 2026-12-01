@@ -2,7 +2,6 @@ package com.anilili.data.remote
 
 import android.os.SystemClock
 import com.anilili.data.remote.LegacyTrustAnchors.withLegacyTrustAnchors
-import com.anilili.diagnostics.DiagnosticsHttpEventListener
 import com.anilili.diagnostics.DiagnosticsLog
 import java.io.ByteArrayInputStream
 import java.io.IOException
@@ -55,7 +54,6 @@ internal object MiruroCatalogApi {
         .callTimeout(20, TimeUnit.SECONDS)
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
-        .eventListenerFactory(DiagnosticsHttpEventListener.Factory)
         .build()
 
     private const val USER_AGENT =

@@ -84,7 +84,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -140,9 +139,7 @@ import com.anilili.data.library.nextReleaseLabel
 import com.anilili.data.library.spokenNextReleaseLabel
 import com.anilili.data.AppGraph
 import com.anilili.data.model.Media
-import com.anilili.diagnostics.DiagnosticTrigger
 import com.anilili.diagnostics.DiagnosticsLog
-import com.anilili.diagnostics.DiagnosticsShareManager
 import com.anilili.ui.UiState
 import com.anilili.ui.adaptive.CaptionedCardShape
 import com.anilili.ui.adaptive.LocalAppDeviceProfile
@@ -215,10 +212,7 @@ fun HomeScreen(
     val layout = remember(storedLayout, device.isTv) { HomeLayout.decode(storedLayout, device.isTv) }
     var arranging by rememberSaveable { mutableStateOf(false) }
     if (arranging) HomeLayoutDialog(onDismiss = { arranging = false })
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val diagnosticsScope = rememberCoroutineScope()
     var slowStartup by remember { mutableStateOf(false) }
-    var diagnosticsMessage by remember { mutableStateOf<String?>(null) }
 
     // Continue Watching lives on this screen, and the account was only consulted in
     // MainActivity.onStart — so a device left running showed progress from the moment it was
@@ -230,7 +224,6 @@ fun HomeScreen(
 
     LaunchedEffect(state) {
         slowStartup = false
-        diagnosticsMessage = null
         if (state is UiState.Loading) {
             delay(10_000)
             slowStartup = true
@@ -243,16 +236,7 @@ fun HomeScreen(
             is UiState.Loading -> {
                 if (slowStartup) {
                     StartupStillLoading(
-                        message = diagnosticsMessage,
                         onRetry = { vm.load(force = true) },
-                        onShareDiagnostics = {
-                            diagnosticsScope.launch {
-                                diagnosticsMessage = "Preparing diagnostics…"
-                                diagnosticsMessage = DiagnosticsShareManager
-                                    .share(context, DiagnosticTrigger.SLOW_START)
-                                    .userMessage()
-                            }
-                        },
                         modifier = modifier.padding(top = TvTopNavigationHeight),
                     )
                 } else {
@@ -330,16 +314,7 @@ fun HomeScreen(
             is UiState.Loading -> {
                 if (slowStartup) {
                     StartupStillLoading(
-                        message = diagnosticsMessage,
                         onRetry = { vm.load(force = true) },
-                        onShareDiagnostics = {
-                            diagnosticsScope.launch {
-                                diagnosticsMessage = "Preparing diagnostics…"
-                                diagnosticsMessage = DiagnosticsShareManager
-                                    .share(context, DiagnosticTrigger.SLOW_START)
-                                    .userMessage()
-                            }
-                        },
                         modifier = Modifier.padding(padding),
                     )
                 } else {
@@ -467,9 +442,7 @@ private fun HomeTopChrome(
 
 @Composable
 private fun StartupStillLoading(
-    message: String?,
     onRetry: () -> Unit,
-    onShareDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -480,29 +453,12 @@ private fun StartupStillLoading(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
-            Text(
-                "If the screen stays blank, send diagnostics from here.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val controlFocus3 = rememberFocusFill()
                 TextButton(
                     colors = controlFocus3.buttonColors(ButtonDefaults.textButtonColors()),onClick = onRetry, modifier = Modifier.focusFill(controlFocus3, RoundedCornerShape(20.dp))) {
                     Text("Retry")
                 }
-                val controlFocus4 = rememberFocusFill()
-                Button(
-                    colors = controlFocus4.buttonColors(ButtonDefaults.buttonColors()),onClick = onShareDiagnostics, modifier = Modifier.focusFill(controlFocus4, RoundedCornerShape(20.dp))) {
-                    Text("Send diagnostics")
-                }
-            }
-            message?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }

@@ -11,17 +11,7 @@ import java.util.concurrent.TimeoutException
 import javax.net.ssl.SSLException
 import kotlinx.coroutines.CancellationException
 
-/**
- * The one place a failure becomes both a sentence on screen and an event in the log.
- *
- * Before this, those were two independent acts — a string written at the throw site, and a separate
- * `DiagnosticsLog.event("Episode export …")` whose category was guessed from its first word. They
- * drifted, and the log could only be searched by prose. Going through [report] makes drift
- * impossible: there is one catalog entry, and the screen and the bundle are two views of it.
- *
- * Diagnostics events written here are filed as `category=<domain prefix>`, `name=<code>`, so a
- * bundle answers "how often does EXP-04 happen" with one grep instead of a guess at wording.
- */
+/** Builds the user-facing failure from the catalog and logs it in debug builds. */
 fun AnililiError.report(
     vararg args: Any?,
     detail: String? = null,

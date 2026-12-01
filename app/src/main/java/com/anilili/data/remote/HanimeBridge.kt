@@ -48,7 +48,7 @@ import kotlinx.serialization.json.jsonPrimitive
 object HanimeBridge {
     private const val ORIGIN = "https://hanime.tv"
     private const val TAG = "HanimeBridge"
-    private val demand = ResolverDemand("hanime")
+    private val demand = ResolverDemand()
     val resolverRequired = demand.required
 
     /** `stime` is a timestamp and the signature expires with it; re-read well inside its life. */
@@ -92,7 +92,6 @@ object HanimeBridge {
     fun attach(wv: WebView) {
         DiagnosticsLog.event("$TAG.attach")
         webView = wv
-        com.anilili.diagnostics.ResolverDiagnostics.viewChanged("hanime", true)
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
         with(wv.settings) {
@@ -135,11 +134,9 @@ object HanimeBridge {
             @android.annotation.TargetApi(android.os.Build.VERSION_CODES.O)
             override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
                 DiagnosticsLog.event("$TAG render process gone didCrash=${detail?.didCrash()}")
-                com.anilili.diagnostics.ResolverDiagnostics.rendererGone("hanime", detail?.didCrash())
                 rendererGone = true
                 if (webView === view) {
                     webView = null
-                    com.anilili.diagnostics.ResolverDiagnostics.viewChanged("hanime", false)
                 }
                 return true
             }
@@ -150,7 +147,6 @@ object HanimeBridge {
         if (webView !== wv) return
         DiagnosticsLog.event("$TAG.detach")
         webView = null
-        com.anilili.diagnostics.ResolverDiagnostics.viewChanged("hanime", false)
     }
 
     /**

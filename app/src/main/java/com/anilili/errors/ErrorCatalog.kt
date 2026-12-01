@@ -87,7 +87,6 @@ enum class ErrorAction(val label: String) {
     SIGN_IN("Sign in"),
     OPEN_SETTINGS("Open settings"),
     CHOOSE_FILE("Choose a file"),
-    SEND_DIAGNOSTICS("Send diagnostics"),
 }
 
 /**
@@ -119,7 +118,6 @@ enum class AnililiError(
         ErrorDomain.NETWORK,
         4,
         "This device couldn't verify the server's certificate.",
-        ErrorAction.SEND_DIAGNOSTICS,
     ),
     CATALOG_LOAD_FAILED(ErrorDomain.NETWORK, 5, "Couldn't load the catalogue.", ErrorAction.RETRY, retryable = true),
     HOME_LOAD_FAILED(ErrorDomain.NETWORK, 6, "Couldn't load the home page.", ErrorAction.RETRY, retryable = true),
@@ -233,7 +231,6 @@ enum class AnililiError(
         ErrorDomain.PLAYBACK,
         5,
         "Couldn't play this download.",
-        ErrorAction.SEND_DIAGNOSTICS,
     ),
     PLAYBACK_EMBED_FAILED(
         ErrorDomain.PLAYBACK,
@@ -445,7 +442,7 @@ enum class AnililiError(
     LINK_UNKNOWN(ErrorDomain.LINK, 1, "That Anilili link isn't one this app understands."),
 
     // ---------------------------------------------------------------- APP
-    UNEXPECTED(ErrorDomain.APP, 1, "Something went wrong.", ErrorAction.SEND_DIAGNOSTICS),
+    UNEXPECTED(ErrorDomain.APP, 1, "Something went wrong."),
     ;
 
     /**
