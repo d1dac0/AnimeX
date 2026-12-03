@@ -1,6 +1,7 @@
 package com.anilili.ui.watch
 
 import com.anilili.data.model.SubtitleItem
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.Dispatcher
@@ -11,21 +12,16 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 
 class SubtitleReachabilityTest {
 
-    private lateinit var server: MockWebServer
-
-    @Before
-    fun start() {
-        server = MockWebServer().apply { start() }
-    }
+    private val testServer = lazy { MockWebServer().apply { start() } }
+    private val server by testServer
 
     @After
     fun stop() {
-        server.shutdown()
+        if (testServer.isInitialized()) server.shutdown()
     }
 
     /**
@@ -114,7 +110,8 @@ class SubtitleReachabilityTest {
      */
     @Test
     fun `an unanswered probe drops nothing`() = runBlocking {
-        server.enqueue(MockResponse().setResponseCode(404).setHeadersDelay(2, java.util.concurrent.TimeUnit.SECONDS))
+        // Keep a real 404 past the budget so a probe that waits too long would drop the track.
+        server.enqueue(MockResponse().setResponseCode(404).setHeadersDelay(750, TimeUnit.MILLISECONDS))
 
         val missing = SubtitleReachability.missingTracks(
             client = OkHttpClient(),
