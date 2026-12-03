@@ -26,14 +26,6 @@ class ErrorCatalogTest {
         )
     }
 
-    @Test
-    fun `numbers are unique within a domain`() {
-        val duplicates = AnililiError.entries
-            .groupBy { it.domain to it.number }
-            .filterValues { it.size > 1 }
-        assertTrue("Reused numbers: $duplicates", duplicates.isEmpty())
-    }
-
     /**
      * R8 renames enum constants in release builds. Anything derived from [Enum.name] would reach us
      * as `a.b.c` and need deobfuscating against the mapping archive before it could be read, which

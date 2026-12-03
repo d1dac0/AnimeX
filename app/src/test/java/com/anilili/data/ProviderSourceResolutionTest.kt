@@ -7,9 +7,11 @@ import java.io.IOException
 import java.io.InterruptedIOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -483,21 +485,13 @@ class ProviderSourceResolutionTest {
         assertTrue("a cancelled attempt must not cool the provider", failures.isEmpty())
     }
 
-    /**
-     * The same interrupt, caught by the provider itself — several of them wrap their own scrape in
-     * `runCatching` and answer with nothing rather than throwing. An empty answer is otherwise
-     * indistinguishable from a server that has no copy of the episode, which also cools it.
-     *
-     * A provider reached through `runInterruptible` is already covered here, because `withContext`
-     * fails a cancelled coroutine rather than delivering its value — this pins that, and covers the
-     * pipe-backed providers, which return without one.
-     */
+    /** Cancellation can arrive just as a pipe-backed load has finished with an empty result. */
     @Test
     fun `an empty answer produced by cancellation is not recorded as an empty provider`() = runBlocking {
         val empties = mutableListOf<String>()
-        val entered = CompletableDeferred<Unit>()
 
-        val job = launch(Dispatchers.Default) {
+        val job = launch {
+            val attemptParent = coroutineContext[Job]!!
             resolveProviderCandidates(
                 candidates = listOf(candidate("toonhub")),
                 excludedProviders = emptySet(),
@@ -505,17 +499,15 @@ class ProviderSourceResolutionTest {
                 attemptTimeoutMs = 5_000L,
                 onEmpty = empties::add,
             ) {
-                runInterruptible(Dispatchers.IO) {
-                    entered.complete(Unit)
-                    runCatching { Thread.sleep(5_000L) }
-                    SourcesResult(emptyList(), emptyList(), null, null)
+                currentCoroutineContext()[Job]!!.invokeOnCompletion {
+                    attemptParent.cancel()
                 }
+                SourcesResult(emptyList(), emptyList(), null, null)
             }
         }
 
-        entered.await()
-        job.cancelAndJoin()
-
+        job.join()
+        assertTrue(job.isCancelled)
         assertTrue("a cancelled attempt must not cool the provider", empties.isEmpty())
     }
 
