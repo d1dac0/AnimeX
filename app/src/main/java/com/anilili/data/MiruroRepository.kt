@@ -797,7 +797,7 @@ class MiruroRepository(
         val season = AiringSeason.current()
         val collections = try {
             cache.getOrFetch(
-                key = "home:v5:${season.season}-${season.year}:${if (adultHidden) "sfw" else "all"}",
+                key = "home:v6:${season.season}-${season.year}:${if (adultHidden) "sfw" else "all"}",
                 serializer = HomeCollections.serializer(),
                 ttlMs = HOME_TTL,
                 forceRefresh = force,
@@ -845,9 +845,9 @@ class MiruroRepository(
         aniList.collection("TRENDING_DESC", page = page, perPage = 30, hideAdult = hideAdult)
     }
 
-    suspend fun trendingAiringTv(page: Int): MediaPage =
-        mediaPage("trending:airing-tv:$page", AIRING_TTL) {
-            aniList.trendingAiringTv(page, hideAdult)
+    suspend fun trendingAiringAnime(page: Int): MediaPage =
+        mediaPage("trending:releasing:$page", AIRING_TTL) {
+            aniList.trendingAiringAnime(page, hideAdult)
         }
 
     /** The most popular titles of the current broadcast season; Home's "Popular this season". */

@@ -258,9 +258,9 @@ internal fun homeCollectionsFrom(entries: List<LocalCatalogEntry>, rowSize: Int 
     if (entries.isEmpty()) return HomeCollections()
     val byPopularity = entries.sortedByDescending { it.popularity ?: 0 }
     return HomeCollections(
-        // The snapshot has no trending rank. Use popularity among TV series marked as airing.
+        // The snapshot has no trending rank. Use popularity among titles marked as airing.
         spotlight = byPopularity.asSequence()
-            .filter { it.status == "RELEASING" && it.format == "TV" }
+            .filter { it.status == "RELEASING" }
             .take(rowSize / 3).map { it.toMedia() }.toList(),
         // "Newest" cannot mean "airing now" from a fixed snapshot; the honest reading is the most
         // recent years it knows about, most popular first within them.
