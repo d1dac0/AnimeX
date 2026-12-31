@@ -180,7 +180,6 @@ import com.anilili.ui.adaptive.rememberAppDeviceProfile
 import com.anilili.ui.adaptive.rememberFocusFill
 import com.anilili.ui.adaptive.rememberTvFocusTarget
 import com.anilili.ui.adaptive.rememberTvRefreshRequest
-import com.anilili.ui.adaptive.shouldUseLowCostTvEffects
 import com.anilili.ui.adaptive.tvFocusHandoff
 import com.anilili.ui.announce.AnnouncementHost
 import com.anilili.ui.components.DefaultNavEnter
@@ -305,25 +304,17 @@ class MainActivity : FragmentActivity() {
         // Taken now, before the root consumes the route or link: a launch aimed at an episode (the
         // launcher's Watch Next card, an anilili://watch link) starts its player underneath the
         // intro straight away, and the intro's own ExoPlayer would then compete with it for the
-        // decoder on a single-decoder stick, both soundtracks playing. Low-memory boxes get the
-        // mark for the same reason the rest of the app takes its low-cost path on them.
+        // decoder on a single-decoder stick, both soundtracks playing.
         val launchHasDestination = pendingRoute != null || pendingLink != null
-        val launchActivityManager = getSystemService(ACTIVITY_SERVICE) as? android.app.ActivityManager
-        val launchLowCostTv = shouldUseLowCostTvEffects(
-            isTv = BuildConfig.FLAVOR == "tv",
-            isLowRamDevice = launchActivityManager?.isLowRamDevice == true,
-            memoryClassMb = launchActivityManager?.memoryClass,
-        )
         val videoIntroAllowed = videoLaunchIntroAllowed(
             tvFlavor = BuildConfig.FLAVOR == "tv",
             profileSwitchLaunch = profileSwitchLaunch,
             launchHasDestination = launchHasDestination,
-            lowCostTv = launchLowCostTv,
         )
         if (BuildConfig.FLAVOR == "tv" && !videoIntroAllowed) {
             DiagnosticsLog.event(
                 "Video intro skipped profileSwitch=$profileSwitchLaunch " +
-                    "destination=$launchHasDestination lowCostTv=$launchLowCostTv",
+                    "destination=$launchHasDestination",
             )
         }
         openAnnouncement(intent)
@@ -1260,15 +1251,13 @@ internal fun routeIsPlayerScreen(route: String?): Boolean =
  * Whether this launch may play the video intro at all; when it may, the Settings switch still
  * decides. Only the TV flavour has one. A profile switch restarts the app, and the viewer has just
  * seen the intro. A launch aimed at a route or link (Watch Next, an `anilili://` link) navigates
- * underneath the intro at once, and its player would share the decoder with the intro's. A
- * low-cost television ([shouldUseLowCostTvEffects]) gets the mark rather than a second ExoPlayer.
+ * underneath the intro at once, and its player would share the decoder with the intro's.
  */
 internal fun videoLaunchIntroAllowed(
     tvFlavor: Boolean,
     profileSwitchLaunch: Boolean,
     launchHasDestination: Boolean,
-    lowCostTv: Boolean,
-): Boolean = tvFlavor && !profileSwitchLaunch && !launchHasDestination && !lowCostTv
+): Boolean = tvFlavor && !profileSwitchLaunch && !launchHasDestination
 
 private const val TV_FOCUS_ATTEMPTS = 10
 
