@@ -445,7 +445,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 val page = when (section) {
                     HomeSection.POPULAR -> repo.popular(nextPage)
                     HomeSection.NEWEST -> repo.recentlyReleased(nextPage)
-                    HomeSection.TRENDING -> repo.trending(nextPage)
+                    HomeSection.TRENDING -> repo.trendingAiringTv(nextPage)
                     HomeSection.TOP_RATED -> repo.topRated(nextPage)
                     HomeSection.MOVIES -> repo.movies(nextPage)
                     HomeSection.UPCOMING -> repo.upcoming(nextPage)

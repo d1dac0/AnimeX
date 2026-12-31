@@ -44,6 +44,22 @@ class LocalCatalogTest {
     }
 
     @Test
+    fun `offline trending only includes TV series marked as airing`() {
+        val entries = listOf(
+            entry(1, "Finished").copy(status = "FINISHED"),
+            entry(2, "Movie", format = "MOVIE").copy(status = "RELEASING"),
+            entry(3, "Upcoming").copy(status = "NOT_YET_RELEASED"),
+            entry(4, "Short", format = "TV_SHORT").copy(status = "RELEASING"),
+            entry(5, "Unknown status"),
+            entry(6, "Airing", popularity = 10).copy(status = "RELEASING"),
+            entry(7, "Popular airing", popularity = 20).copy(status = "RELEASING"),
+        )
+
+        assertEquals(listOf(7, 6), homeCollectionsFrom(entries, rowSize = 6).spotlight.map { it.id })
+        assertTrue(homeCollectionsFrom(catalogue).spotlight.isEmpty())
+    }
+
+    @Test
     fun `popular is ordered by popularity`() {
         val popular = homeCollectionsFrom(catalogue).popular.map { it.title.preferred }
         assertEquals(listOf("Naruto", "Naruto Shippuden", "Your Name"), popular.take(3))

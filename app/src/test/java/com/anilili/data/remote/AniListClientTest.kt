@@ -80,6 +80,29 @@ class AniListClientTest {
     }
 
     @Test
+    fun `home trending requests airing TV in trending order on every page`() = runBlocking {
+        server.enqueue(graphQlBody("""{"data":{"spotlight":{"media":[{"id":2},{"id":1}]}}}"""))
+        server.enqueue(graphQlBody("""{"data":{"Page":{"pageInfo":{"hasNextPage":true},"media":[{"id":3}]}}}"""))
+
+        val home = client.homeCollections(hideAdult = true)
+        val next = client.trendingAiringTv(page = 2, hideAdult = true)
+
+        assertEquals(listOf(2, 1), home.spotlight.map { it.id })
+        assertEquals(listOf(3), next.items.map { it.id })
+        assertTrue(next.hasNextPage)
+        val first = server.takeRequest().body.readUtf8().substringAfter("spotlight:").substringBefore("newest:")
+        val second = server.takeRequest().body.readUtf8()
+        for (body in listOf(first, second)) {
+            assertTrue(body.contains("sort: [TRENDING_DESC]"))
+            assertTrue(body.contains("status: RELEASING"))
+            assertTrue(body.contains("format: TV,"))
+        }
+        assertTrue(second.contains("\"page\":2"))
+        assertTrue(second.contains("\"perPage\":30"))
+        assertTrue(second.contains("isAdult: false"))
+    }
+
+    @Test
     fun `year ranking requires 5000 actual scores and preserves server paging`() = runBlocking {
         server.enqueue(graphQlBody("""{"data":{"Page":{
             "pageInfo":{"hasNextPage":true},"media":[
