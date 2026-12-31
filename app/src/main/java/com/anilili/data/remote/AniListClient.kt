@@ -211,7 +211,7 @@ class AniListClient(
         val gql = """
             query (${'$'}isAdult: Boolean, ${'$'}airedBefore: Int, ${'$'}season: MediaSeason, ${'$'}seasonYear: Int) {
               spotlight: Page(page: 1, perPage: 30) {
-                media(type: ANIME, sort: [TRENDING_DESC], status: RELEASING, format: TV, isAdult: ${'$'}isAdult) { $mediaSpotlightFields }
+                media(type: ANIME, sort: [TRENDING_DESC], status: RELEASING, isAdult: ${'$'}isAdult) { $mediaSpotlightFields }
               }
               newest: Page(page: 1, perPage: 50) {
                 airingSchedules(airingAt_lesser: ${'$'}airedBefore, sort: TIME_DESC) {
@@ -466,8 +466,8 @@ class AniListClient(
     }
 
     /** More pages of the Trending now row returned by [homeCollections]. */
-    suspend fun trendingAiringTv(page: Int, hideAdult: Boolean): MediaPage =
-        collection("TRENDING_DESC", status = "RELEASING", format = "TV", page = page, perPage = 30, hideAdult = hideAdult)
+    suspend fun trendingAiringAnime(page: Int, hideAdult: Boolean): MediaPage =
+        collection("TRENDING_DESC", status = "RELEASING", page = page, perPage = 30, hideAdult = hideAdult)
 
     /** Generic collection fetch (trending, popular, etc.). [status] is an optional MediaStatus enum. */
     suspend fun collection(
