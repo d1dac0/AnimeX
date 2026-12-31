@@ -1,6 +1,8 @@
 package com.anilili.data.remote
 
 import com.anilili.data.model.AiringDayCount
+import com.anilili.errors.AnililiError
+import com.anilili.errors.AnililiException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
@@ -100,6 +102,53 @@ class AniListClientTest {
         assertTrue(second.contains("\"page\":2"))
         assertTrue(second.contains("\"perPage\":30"))
         assertTrue(second.contains("isAdult: false"))
+    }
+
+    private fun rejectedToken(code: Int) = MockResponse().setResponseCode(code)
+        .setBody("""{"data":null,"errors":[{"message":"Invalid token","status":$code}]}""")
+
+    @Test
+    fun `public requests go unsigned once AniList rejects the token`() = runBlocking {
+        for (code in listOf(400, 401)) {
+            var token = "revoked-$code"
+            val client = AniListClient(
+                client = OkHttpClient(),
+                json = Json { ignoreUnknownKeys = true },
+                endpoint = server.url("/graphql").toString(),
+                tokenProvider = { token },
+            )
+            server.enqueue(rejectedToken(code))
+            repeat(3) { server.enqueue(graphQlBody("""{"data":{"spotlight":{"media":[{"id":2}]}}}""")) }
+
+            assertEquals(listOf(2), client.homeCollections().spotlight.map { it.id })
+            client.homeCollections()
+            token = "fresh-$code"
+            client.homeCollections()
+
+            assertEquals(
+                listOf("Bearer revoked-$code", null, null, "Bearer fresh-$code"),
+                List(4) { server.takeRequest().getHeader("Authorization") },
+            )
+        }
+    }
+
+    @Test
+    fun `an account request with a rejected token asks for a new sign-in`() {
+        server.enqueue(rejectedToken(400))
+
+        val error = assertThrows(AnililiException::class.java) { runBlocking { client.viewer() } }
+
+        assertEquals(AnililiError.ACCOUNT_SESSION_EXPIRED, error.failure.error)
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `an ordinary bad request is not blamed on the token`() {
+        server.enqueue(MockResponse().setResponseCode(400).setBody("""{"errors":[{"message":"Syntax Error"}]}"""))
+
+        assertThrows(java.io.IOException::class.java) { runBlocking { client.homeCollections() } }
+
+        assertEquals(1, server.requestCount)
     }
 
     @Test

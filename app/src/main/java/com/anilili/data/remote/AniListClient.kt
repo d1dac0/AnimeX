@@ -90,6 +90,12 @@ class AniListClient(
     @Volatile private var rateLimit = DEFAULT_RATE_LIMIT
     private val studioMediaIdCache = ConcurrentHashMap<Int, List<Int>>()
 
+    /**
+     * The last token AniList refused, so public requests stop sending it. Compared by value: a new
+     * sign-in is a different token and is used at once.
+     */
+    @Volatile private var rejectedToken: String? = null
+
     /** Reserve the next request slot, spacing bursts and backing off as the budget nears zero. */
     private suspend fun awaitRateSlot() {
         val slot = rateGate.withLock {
@@ -1427,7 +1433,9 @@ class AniListClient(
                 // to be nothing else; sending anilist.co here would be a lie told to no purpose,
                 // because the filter cannot tell the difference.
                 .header("Referer", REFERER)
-            val token = tokenProvider()
+            // AniList validates the token before the query, so a refused one fails public requests
+            // too. Those go out unsigned instead.
+            val token = tokenProvider()?.takeIf { authenticated || it != rejectedToken }
             if (authenticated && token == null) {
                 AnililiError.ACCOUNT_SESSION_EXPIRED.raise(
                     AccountService.ANILIST.label,
@@ -1442,6 +1450,7 @@ class AniListClient(
             // higher authenticated rate limit for browsing, which is the quota we pace against.
             if (token != null) builder.header("Authorization", "Bearer $token")
             var retryAfterMs = -1L
+            var retryUnsigned = false
             val response = try {
                 requestGate.withPermit {
                     awaitRateSlot()
@@ -1480,6 +1489,17 @@ class AniListClient(
                 } else {
                     val body = resp.body?.string().orEmpty()
                     val graphQlErrors = graphQlErrorMessages(body)
+                    if (token != null && anilistRejectedToken(resp.code, graphQlErrors)) {
+                        rejectedToken = token
+                        if (!authenticated) {
+                            retryUnsigned = true
+                            return@use
+                        }
+                        AnililiError.ACCOUNT_SESSION_EXPIRED.raise(
+                            AccountService.ANILIST.label,
+                            detail = "AniList answered ${resp.code}: the sign-in expired or was revoked.",
+                        )
+                    }
                     if (resp.code == 401) {
                         AnililiError.ACCOUNT_SESSION_EXPIRED.raise(
                             AccountService.ANILIST.label,
@@ -1510,6 +1530,7 @@ class AniListClient(
                     return body
                 }
             }
+            if (retryUnsigned) continue
             attempt++
             delay(retryAfterMs)
         }
@@ -1864,6 +1885,13 @@ internal fun anilistFailureGuidance(
     // A bare 403 with no explanation is more often something sitting between the app and AniList.
     else -> " AniList may be unavailable or this network may be blocked; try again or switch networks."
 }
+
+/**
+ * Whether AniList refused the token itself. It answers 400 "Invalid token" for one that is revoked
+ * or unreadable (measured on a TV, 2026-12-31), not only 401.
+ */
+internal fun anilistRejectedToken(code: Int, graphQlErrors: List<String>): Boolean =
+    code == 401 || graphQlErrors.any { it.startsWith("Invalid token", ignoreCase = true) }
 
 internal fun graphQlErrorMessages(body: String): List<String> = runCatching {
     val root = Json.parseToJsonElement(body).jsonObject
